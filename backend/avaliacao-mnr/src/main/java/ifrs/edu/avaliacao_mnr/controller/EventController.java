@@ -95,7 +95,8 @@ public class EventController {
         @ApiResponses({
                 @ApiResponse(responseCode = "200", description = "Event created"),
                 @ApiResponse(responseCode = "401", description = "Access token is missing, invalid, or expired"),
-                @ApiResponse(responseCode = "403", description = "Event-management permission required")
+                @ApiResponse(responseCode = "403", description = "Event-management permission required"),
+                @ApiResponse(responseCode = "409", description = "Another event is already open")
         })
         public ResponseEntity<Event> createEvent(@RequestBody Event event) {
                 return ResponseEntity.ok(eventService.createEvent(event));
@@ -109,7 +110,8 @@ public class EventController {
                 @ApiResponse(responseCode = "200", description = "Event updated"),
                 @ApiResponse(responseCode = "401", description = "Access token is missing, invalid, or expired"),
                 @ApiResponse(responseCode = "403", description = "Event-management permission required"),
-                @ApiResponse(responseCode = "404", description = "Event not found")
+                @ApiResponse(responseCode = "404", description = "Event not found"),
+                @ApiResponse(responseCode = "409", description = "Another event is already open")
         })
         public ResponseEntity<Event> updateEvent(
                 @PathVariable Long id,
