@@ -2,6 +2,7 @@ package ifrs.edu.avaliacao_mnr.service;
 
 import ifrs.edu.avaliacao_mnr.dto.EditionPhase;
 import ifrs.edu.avaliacao_mnr.dto.AutomaticAssignmentNotice;
+import ifrs.edu.avaliacao_mnr.dto.HomeCounts;
 import ifrs.edu.avaliacao_mnr.enums.EventPhase;
 import ifrs.edu.avaliacao_mnr.enums.EventStatus;
 import ifrs.edu.avaliacao_mnr.enums.TriageStatus;
@@ -77,6 +78,7 @@ public class EventService {
                 null,
                 List.of(),
                 List.of(),
+                new HomeCounts(0, 0, 0),
                 null);
         }
 
@@ -86,21 +88,23 @@ public class EventService {
         if (event.getStatus() == EventStatus.OPEN) {
             if (event.getTriageStatus() != TriageStatus.COMPLETED) {
                 return new EditionPhase(EventPhase.SETUP, event.getStatus(), event.getTriageStatus(),
-                        event.getName(), event.getDate().getYear(), List.of(), List.of(), notice(event, administrator));
+                        event.getName(), event.getDate().getYear(), List.of(), List.of(),
+                        counts(event), notice(event, administrator));
             }
             if (event.getEvaluationStartAt() != null
                     && !event.getEvaluationStartAt().isAfter(OffsetDateTime.now())) {
                 distributeUnassignedProjects(event);
                 long total = assignmentRepository.countByProjectEventId(event.getId());
-                long pending = assignmentRepository.countPendingByEventId(event.getId());
-                EventPhase phase = total > 0 && pending == 0
-                        && projectRepository.findUnassignedByEventId(event.getId()).isEmpty()
+                HomeCounts counts = counts(event);
+                EventPhase phase = total > 0 && counts.pendingEvaluations() == 0
+                        && counts.unassignedProjects() == 0
                         ? EventPhase.EVALUATION_COMPLETE : EventPhase.EVALUATION;
                 return new EditionPhase(phase, event.getStatus(), event.getTriageStatus(),
-                        event.getName(), event.getDate().getYear(), List.of(), List.of(), notice(event, administrator));
+                        event.getName(), event.getDate().getYear(), List.of(), List.of(), counts, notice(event, administrator));
             }
             return new EditionPhase(EventPhase.TRIAGE, event.getStatus(), event.getTriageStatus(),
-                    event.getName(), event.getDate().getYear(), List.of(), List.of(), notice(event, administrator));
+                    event.getName(), event.getDate().getYear(), List.of(), List.of(),
+                    counts(event), notice(event, administrator));
         }
 
         return new EditionPhase(
@@ -111,7 +115,15 @@ public class EventService {
             event.getDate().getYear(),
             List.of(),
             List.of(),
+            counts(event),
             notice(event, administrator));
+    }
+
+    private HomeCounts counts(Event event) {
+        Long eventId = event.getId();
+        return new HomeCounts(projectRepository.countByEventIdAndMarkedForReviewTrue(eventId),
+                projectRepository.countUnassignedByEventId(eventId),
+                assignmentRepository.countPendingByEventId(eventId));
     }
 
     private AutomaticAssignmentNotice notice(Event event, boolean administrator) {

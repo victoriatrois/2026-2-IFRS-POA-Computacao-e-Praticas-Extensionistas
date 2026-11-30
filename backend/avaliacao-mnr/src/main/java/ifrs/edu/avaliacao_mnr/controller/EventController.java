@@ -52,7 +52,9 @@ public class EventController {
         @Operation(summary = "Find an event's edition", description = "Returns the edition, phase and triage status. "
                         + "An interrupted triage expires after five minutes without a heartbeat and is reported as FAILED. "
                         + "Once evaluation starts, the first request assigns unassigned projects to active administrators. "
-                        + "Administrators receive an automaticAssignmentNotice until it is dismissed for everyone.")
+                        + "Administrators receive an automaticAssignmentNotice until it is dismissed for everyone. "
+                        + "Counts refer to the selected edition: projects marked for review, projects without an assignment, "
+                        + "and assignments without a submitted evaluation. Without an edition all counts are zero.")
         @SecurityRequirement(name = "bearerAuth")
         public ResponseEntity<EditionPhase> getEventEdition(Authentication authentication) {
                 boolean administrator = authentication.getAuthorities().stream()

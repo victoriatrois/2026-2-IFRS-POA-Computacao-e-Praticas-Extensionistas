@@ -62,6 +62,9 @@ public class EventControllerIntegrationTest {
         .andExpect(jsonPath("$.triageStatus", is(nullValue())))
         .andExpect(jsonPath("$.eventName", is(nullValue())))
         .andExpect(jsonPath("$.editionYear", is(nullValue())))
+        .andExpect(jsonPath("$.counts.pendingTriage", is(0)))
+        .andExpect(jsonPath("$.counts.unassignedProjects", is(0)))
+        .andExpect(jsonPath("$.counts.pendingEvaluations", is(0)))
         .andExpect(jsonPath("$.priorityActions", is(empty())))
         .andExpect(jsonPath("$.homeSections", is(empty())));
 

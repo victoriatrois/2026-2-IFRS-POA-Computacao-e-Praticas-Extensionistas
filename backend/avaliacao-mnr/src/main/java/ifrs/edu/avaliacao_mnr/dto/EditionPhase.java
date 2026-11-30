@@ -15,4 +15,5 @@ public record EditionPhase (
     Integer editionYear,
     List<PriorityAction> priorityActions,
     List<HomeSection> homeSections,
+    HomeCounts counts,
     AutomaticAssignmentNotice automaticAssignmentNotice) {}

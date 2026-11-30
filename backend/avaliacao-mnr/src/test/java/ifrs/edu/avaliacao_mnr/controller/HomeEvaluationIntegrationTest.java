@@ -77,6 +77,9 @@ class HomeEvaluationIntegrationTest {
                         () -> "ROLE_ADMIN", () -> "EVENT_READ")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.phase").value("EVALUATION"))
+                .andExpect(jsonPath("$.counts.pendingTriage").value(1))
+                .andExpect(jsonPath("$.counts.unassignedProjects").value(0))
+                .andExpect(jsonPath("$.counts.pendingEvaluations").value(3))
                 .andExpect(jsonPath("$.automaticAssignmentNotice.type").value("PROJECTS_AUTO_ASSIGNED"))
                 .andExpect(jsonPath("$.automaticAssignmentNotice.eventId").value(event.getId()))
                 .andExpect(jsonPath("$.automaticAssignmentNotice.projectCount").value(2));
@@ -158,6 +161,70 @@ class HomeEvaluationIntegrationTest {
         assertNull(result.automaticAssignmentNotice());
         assertEquals(0, assignments.countByProjectEventId(event.getId()));
         assertNull(events.findById(event.getId()).orElseThrow().getAutoAssignedProjectCount());
+    }
+
+    @Test
+    void countsOnlySelectedEditionAndPendingAssignments() throws Exception {
+        event.setEvaluationStartAt(OffsetDateTime.now().plusDays(1));
+        events.save(event);
+        User first = createUser("first", Role.EVALUATOR, true);
+        User second = createUser("second", Role.EVALUATOR, true);
+        User third = createUser("third", Role.EVALUATOR, true);
+        Project reviewed = project("In review", true);
+        project("Unassigned", false);
+        ProjectEvaluatorAssignment pending = assign(reviewed, first);
+        ProjectEvaluatorAssignment inProgress = assign(reviewed, second);
+        ProjectEvaluatorAssignment submitted = assign(reviewed, third);
+        Evaluation evaluation = new Evaluation();
+        evaluation.setAssignment(inProgress);
+        evaluation.setEvaluator(second);
+        evaluation.setStatus(EvaluationStatus.IN_PROGRESS);
+        evaluations.save(evaluation);
+        Evaluation completed = new Evaluation();
+        completed.setAssignment(submitted);
+        completed.setEvaluator(third);
+        completed.setStatus(EvaluationStatus.SUBMITTED);
+        evaluations.save(completed);
+
+        Event previous = events.save(new Event("Anterior", null, LocalDate.of(2025, 1, 1), EventStatus.CLOSED));
+        Project other = new Project();
+        other.setEvent(previous);
+        other.setName("Outra edição");
+        other.setMarkedForReview(true);
+        projects.save(other);
+
+        mvc.perform(get("/api/events/edition").with(user("admin").authorities(() -> "EVENT_READ")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phase").value("TRIAGE"))
+                .andExpect(jsonPath("$.counts.pendingTriage").value(1))
+                .andExpect(jsonPath("$.counts.unassignedProjects").value(1))
+                .andExpect(jsonPath("$.counts.pendingEvaluations").value(2));
+
+        assignments.delete(pending);
+        reviewed.setMarkedForReview(false);
+        projects.save(reviewed);
+        mvc.perform(get("/api/events/edition").with(user("admin").authorities(() -> "EVENT_READ")))
+                .andExpect(jsonPath("$.counts.pendingEvaluations").value(1))
+                .andExpect(jsonPath("$.counts.pendingTriage").value(0));
+    }
+
+    @Test
+    void betweenEventsCountsReferToLatestClosedEdition() throws Exception {
+        event.setStatus(EventStatus.CLOSED);
+        events.save(event);
+        project("Unassigned", true);
+        Event older = events.save(new Event("Anterior", null, LocalDate.of(2025, 1, 1), EventStatus.CLOSED));
+        Project previous = new Project();
+        previous.setEvent(older);
+        previous.setName("Outra edição");
+        previous.setMarkedForReview(true);
+        projects.save(previous);
+        mvc.perform(get("/api/events/edition").with(user("admin").authorities(() -> "EVENT_READ")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phase").value("BETWEEN_EVENTS"))
+                .andExpect(jsonPath("$.counts.pendingTriage").value(1))
+                .andExpect(jsonPath("$.counts.unassignedProjects").value(1))
+                .andExpect(jsonPath("$.counts.pendingEvaluations").value(0));
     }
 
     @Test

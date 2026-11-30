@@ -19,6 +19,14 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
 
     List<Project> findByEventId(Long eventId);
 
+    long countByEventIdAndMarkedForReviewTrue(Long eventId);
+
+    @Query("""
+        select count(p) from Project p where p.event.id = :eventId and not exists
+        (select a.id from ProjectEvaluatorAssignment a where a.project = p)
+        """)
+    long countUnassignedByEventId(@Param("eventId") Long eventId);
+
     @Query("""
         select p from Project p where p.event.id = :eventId and not exists
         (select a.id from ProjectEvaluatorAssignment a where a.project = p)
