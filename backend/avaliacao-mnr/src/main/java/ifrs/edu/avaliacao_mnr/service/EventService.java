@@ -3,10 +3,13 @@ package ifrs.edu.avaliacao_mnr.service;
 import ifrs.edu.avaliacao_mnr.dto.EditionPhase;
 import ifrs.edu.avaliacao_mnr.dto.AutomaticAssignmentNotice;
 import ifrs.edu.avaliacao_mnr.dto.HomeCounts;
+import ifrs.edu.avaliacao_mnr.dto.ImportantDates;
 import ifrs.edu.avaliacao_mnr.enums.EventPhase;
 import ifrs.edu.avaliacao_mnr.enums.EventStatus;
 import ifrs.edu.avaliacao_mnr.enums.TriageStatus;
 import ifrs.edu.avaliacao_mnr.enums.Role;
+import ifrs.edu.avaliacao_mnr.enums.PriorityAction;
+import ifrs.edu.avaliacao_mnr.enums.HomeSection;
 import ifrs.edu.avaliacao_mnr.model.Event;
 import ifrs.edu.avaliacao_mnr.model.Project;
 import ifrs.edu.avaliacao_mnr.model.ProjectEvaluatorAssignment;
@@ -22,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 import ifrs.edu.avaliacao_mnr.dto.EventResponseDTO;
 
 import java.util.List;
+import java.util.ArrayList;
 import java.util.Optional;
 import java.time.OffsetDateTime;
 
@@ -70,16 +74,7 @@ public class EventService {
         Optional<Event> selectedEvent = findEventStatus();
 
         if (selectedEvent.isEmpty()) {
-            return new EditionPhase(
-                EventPhase.BETWEEN_EVENTS,
-                null,
-                null,
-                null,
-                null,
-                List.of(),
-                List.of(),
-                new HomeCounts(0, 0, 0),
-                null);
+            return editionPhase(EventPhase.BETWEEN_EVENTS, null, new HomeCounts(0, 0, 0), administrator);
         }
 
         Event event = eventRepository.findByIdForUpdate(selectedEvent.get().getId())
@@ -87,9 +82,7 @@ public class EventService {
         entityManager.refresh(event);
         if (event.getStatus() == EventStatus.OPEN) {
             if (event.getTriageStatus() != TriageStatus.COMPLETED) {
-                return new EditionPhase(EventPhase.SETUP, event.getStatus(), event.getTriageStatus(),
-                        event.getName(), event.getDate().getYear(), List.of(), List.of(),
-                        counts(event), notice(event, administrator));
+                return editionPhase(EventPhase.SETUP, event, counts(event), administrator);
             }
             if (event.getEvaluationStartAt() != null
                     && !event.getEvaluationStartAt().isAfter(OffsetDateTime.now())) {
@@ -99,24 +92,51 @@ public class EventService {
                 EventPhase phase = total > 0 && counts.pendingEvaluations() == 0
                         && counts.unassignedProjects() == 0
                         ? EventPhase.EVALUATION_COMPLETE : EventPhase.EVALUATION;
-                return new EditionPhase(phase, event.getStatus(), event.getTriageStatus(),
-                        event.getName(), event.getDate().getYear(), List.of(), List.of(), counts, notice(event, administrator));
+                return editionPhase(phase, event, counts, administrator);
             }
-            return new EditionPhase(EventPhase.TRIAGE, event.getStatus(), event.getTriageStatus(),
-                    event.getName(), event.getDate().getYear(), List.of(), List.of(),
-                    counts(event), notice(event, administrator));
+            return editionPhase(EventPhase.TRIAGE, event, counts(event), administrator);
         }
 
-        return new EditionPhase(
-            EventPhase.BETWEEN_EVENTS,
-            event.getStatus(),
-            event.getTriageStatus(),
-            event.getName(),
-            event.getDate().getYear(),
-            List.of(),
-            List.of(),
-            counts(event),
-            notice(event, administrator));
+        return editionPhase(EventPhase.BETWEEN_EVENTS, event, counts(event), administrator);
+    }
+
+    private EditionPhase editionPhase(EventPhase phase, Event event, HomeCounts counts, boolean administrator) {
+        List<PriorityAction> actions = new ArrayList<>();
+        List<HomeSection> sections = switch (phase) {
+            case BETWEEN_EVENTS -> {
+                actions.add(PriorityAction.CREATE_NEXT_EVENT);
+                if (event != null) {
+                    actions.add(PriorityAction.EXPORT_RESULTS);
+                    yield List.of(HomeSection.EVENT_SETUP, HomeSection.RESULTS);
+                }
+                yield List.of(HomeSection.EVENT_SETUP);
+            }
+            case SETUP -> {
+                actions.add(PriorityAction.CONFIRM_EVALUATION_CRITERIA);
+                actions.add(PriorityAction.GENERATE_EVALUATOR_INVITE);
+                yield List.of(HomeSection.EVENT_SETUP, HomeSection.EVALUATOR_ASSIGNMENTS);
+            }
+            case TRIAGE -> {
+                if (counts.pendingTriage() > 0) actions.add(PriorityAction.REVIEW_TRIAGE);
+                if (counts.unassignedProjects() > 0) actions.add(PriorityAction.ASSIGN_EVALUATORS_TO_PROJECT);
+                yield List.of(HomeSection.TRIAGE, HomeSection.EVALUATOR_ASSIGNMENTS);
+            }
+            case EVALUATION -> {
+                if (counts.pendingTriage() > 0) actions.add(PriorityAction.REVIEW_TRIAGE);
+                if (counts.unassignedProjects() > 0) actions.add(PriorityAction.ASSIGN_EVALUATORS_TO_PROJECT);
+                yield List.of(HomeSection.TRIAGE, HomeSection.EVALUATIONS);
+            }
+            case EVALUATION_COMPLETE -> {
+                actions.add(PriorityAction.EXPORT_RESULTS);
+                actions.add(PriorityAction.SEND_FEEDBACK_TO_PARTICIPANTS);
+                yield List.of(HomeSection.RESULTS);
+            }
+        };
+        return new EditionPhase(phase, event == null ? null : event.getStatus(),
+                event == null ? null : event.getTriageStatus(), event == null ? null : event.getName(),
+                event == null ? null : event.getDate().getYear(), List.copyOf(actions), sections,
+                new ImportantDates(event == null ? null : event.getEvaluationStartAt()), counts,
+                event == null ? null : notice(event, administrator));
     }
 
     private HomeCounts counts(Event event) {

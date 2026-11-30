@@ -54,7 +54,9 @@ public class EventController {
                         + "Once evaluation starts, the first request assigns unassigned projects to active administrators. "
                         + "Administrators receive an automaticAssignmentNotice until it is dismissed for everyone. "
                         + "Counts refer to the selected edition: projects marked for review, projects without an assignment, "
-                        + "and assignments without a submitted evaluation. Without an edition all counts are zero.")
+                        + "and assignments without a submitted evaluation. Without an edition all counts are zero. "
+                        + "Priority actions and sections are identifiers; presentation is defined by the frontend. "
+                        + "importantDates.evaluationStartAt is an ISO 8601 timestamp with offset, or null.")
         @SecurityRequirement(name = "bearerAuth")
         public ResponseEntity<EditionPhase> getEventEdition(Authentication authentication) {
                 boolean administrator = authentication.getAuthorities().stream()

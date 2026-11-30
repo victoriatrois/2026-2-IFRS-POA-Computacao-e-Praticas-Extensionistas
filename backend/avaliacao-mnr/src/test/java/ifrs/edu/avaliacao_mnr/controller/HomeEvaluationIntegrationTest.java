@@ -77,6 +77,9 @@ class HomeEvaluationIntegrationTest {
                         () -> "ROLE_ADMIN", () -> "EVENT_READ")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.phase").value("EVALUATION"))
+                .andExpect(jsonPath("$.priorityActions[0]").value("REVIEW_TRIAGE"))
+                .andExpect(jsonPath("$.homeSections[0]").value("TRIAGE"))
+                .andExpect(jsonPath("$.homeSections[1]").value("EVALUATIONS"))
                 .andExpect(jsonPath("$.counts.pendingTriage").value(1))
                 .andExpect(jsonPath("$.counts.unassignedProjects").value(0))
                 .andExpect(jsonPath("$.counts.pendingEvaluations").value(3))
@@ -136,7 +139,11 @@ class HomeEvaluationIntegrationTest {
         assertEquals("EVALUATION", service.listEditionPhaseData(true).phase().name());
         evaluation.setStatus(EvaluationStatus.SUBMITTED);
         evaluations.save(evaluation);
-        assertEquals("EVALUATION_COMPLETE", service.listEditionPhaseData(true).phase().name());
+        var complete = service.listEditionPhaseData(true);
+        assertEquals("EVALUATION_COMPLETE", complete.phase().name());
+        assertEquals(java.util.List.of(ifrs.edu.avaliacao_mnr.enums.PriorityAction.EXPORT_RESULTS,
+                ifrs.edu.avaliacao_mnr.enums.PriorityAction.SEND_FEEDBACK_TO_PARTICIPANTS), complete.priorityActions());
+        assertEquals(java.util.List.of(ifrs.edu.avaliacao_mnr.enums.HomeSection.RESULTS), complete.homeSections());
         project("Unassigned after start", false);
         assertEquals("EVALUATION", service.listEditionPhaseData(true).phase().name());
     }
@@ -196,6 +203,8 @@ class HomeEvaluationIntegrationTest {
         mvc.perform(get("/api/events/edition").with(user("admin").authorities(() -> "EVENT_READ")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.phase").value("TRIAGE"))
+                .andExpect(jsonPath("$.priorityActions[0]").value("REVIEW_TRIAGE"))
+                .andExpect(jsonPath("$.priorityActions[1]").value("ASSIGN_EVALUATORS_TO_PROJECT"))
                 .andExpect(jsonPath("$.counts.pendingTriage").value(1))
                 .andExpect(jsonPath("$.counts.unassignedProjects").value(1))
                 .andExpect(jsonPath("$.counts.pendingEvaluations").value(2));

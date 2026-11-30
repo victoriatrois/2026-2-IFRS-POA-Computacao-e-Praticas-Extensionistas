@@ -1,8 +1,9 @@
 package ifrs.edu.avaliacao_mnr.controller;
 
-import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.nullValue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -65,8 +66,9 @@ public class EventControllerIntegrationTest {
         .andExpect(jsonPath("$.counts.pendingTriage", is(0)))
         .andExpect(jsonPath("$.counts.unassignedProjects", is(0)))
         .andExpect(jsonPath("$.counts.pendingEvaluations", is(0)))
-        .andExpect(jsonPath("$.priorityActions", is(empty())))
-        .andExpect(jsonPath("$.homeSections", is(empty())));
+        .andExpect(jsonPath("$.importantDates.evaluationStartAt", is(nullValue())))
+        .andExpect(jsonPath("$.priorityActions", contains("CREATE_NEXT_EVENT")))
+        .andExpect(jsonPath("$.homeSections", contains("EVENT_SETUP")));
 
     }
 
@@ -82,6 +84,7 @@ public class EventControllerIntegrationTest {
             "I'm an event :)",
             LocalDate.of(2025, 9, 10),
             EventStatus.CLOSED);
+        event.setEvaluationStartAt(OffsetDateTime.parse("2025-09-10T09:30:00-03:00"));
         eventRepository.save(event);
         eventRepository.save(new Event(
             "Edição fechada mais antiga",
@@ -99,8 +102,12 @@ public class EventControllerIntegrationTest {
             .andExpect(jsonPath("$.eventStatus", is("CLOSED")))
             .andExpect(jsonPath("$.eventName", is("Mostra Nacional de Robótica")))
             .andExpect(jsonPath("$.editionYear", is(2025)))
-            .andExpect(jsonPath("$.priorityActions", is(empty())))
-            .andExpect(jsonPath("$.homeSections", is(empty())));
+            .andExpect(jsonPath("$.priorityActions", contains("CREATE_NEXT_EVENT", "EXPORT_RESULTS")))
+            .andExpect(jsonPath("$.homeSections", contains("EVENT_SETUP", "RESULTS")));
+        String timestamp = com.jayway.jsonpath.JsonPath.read(
+                response.andReturn().getResponse().getContentAsString(), "$.importantDates.evaluationStartAt");
+        assertEquals(OffsetDateTime.parse("2025-09-10T09:30:00-03:00").toInstant(),
+                OffsetDateTime.parse(timestamp).toInstant());
     }
 
     @Test
@@ -113,7 +120,15 @@ public class EventControllerIntegrationTest {
                     .with(user("ADMIN").authorities(() -> "EVENT_READ")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.phase", is(triageStatus == TriageStatus.COMPLETED ? "TRIAGE" : "SETUP")))
-                .andExpect(jsonPath("$.triageStatus", is(triageStatus.name())));
+                .andExpect(jsonPath("$.triageStatus", is(triageStatus.name())))
+                .andExpect(jsonPath("$.homeSections", triageStatus == TriageStatus.COMPLETED
+                        ? contains("TRIAGE", "EVALUATOR_ASSIGNMENTS")
+                        : contains("EVENT_SETUP", "EVALUATOR_ASSIGNMENTS")));
+            if (triageStatus != TriageStatus.COMPLETED) {
+                mvc.perform(get("/api/events/edition").with(user("ADMIN").authorities(() -> "EVENT_READ")))
+                        .andExpect(jsonPath("$.priorityActions",
+                                contains("CONFIRM_EVALUATION_CRITERIA", "GENERATE_EVALUATOR_INVITE")));
+            }
         }
     }
 

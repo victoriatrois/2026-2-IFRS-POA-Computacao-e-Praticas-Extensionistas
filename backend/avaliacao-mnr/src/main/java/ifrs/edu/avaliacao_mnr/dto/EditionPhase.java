@@ -2,6 +2,7 @@ package ifrs.edu.avaliacao_mnr.dto;
 
 import ifrs.edu.avaliacao_mnr.enums.EventPhase;
 import ifrs.edu.avaliacao_mnr.enums.EventStatus;
+import ifrs.edu.avaliacao_mnr.enums.HomeSection;
 import ifrs.edu.avaliacao_mnr.enums.PriorityAction;
 import ifrs.edu.avaliacao_mnr.enums.TriageStatus;
 
@@ -15,5 +16,6 @@ public record EditionPhase (
     Integer editionYear,
     List<PriorityAction> priorityActions,
     List<HomeSection> homeSections,
+    ImportantDates importantDates,
     HomeCounts counts,
     AutomaticAssignmentNotice automaticAssignmentNotice) {}
