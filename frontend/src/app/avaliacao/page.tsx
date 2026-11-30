@@ -199,66 +199,97 @@ export default function AvaliacaoPage() {
                 <span className={styles.scoreSummary}>{answeredCount}/{evaluationCriteria.length} respondidos</span>
               </div>
 
-              {evaluationCriteria.map((criterion) => (
-                <section key={criterion.id} className={`${styles.card} ${styles.criterionCard} ${!criteriaEnabled ? styles.disabledCard : ""}`} aria-labelledby={`criterion-${criterion.id}`}>
-                  <div className={styles.criterionTitleRow}>
-                    <span className={styles.questionNumber}>Q{criterion.question}</span>
-                    <div><h3 id={`criterion-${criterion.id}`}>{criterion.title}</h3><p>{criterion.prompt}</p></div>
-                  </div>
-                  {(() => {
-                    const guidanceLevel = criterion.levels.find((level) => level.value === (activeGuidance[criterion.id] ?? selectedScores[criterion.id]));
-                    return (
-                      <div
-                        className={styles.rubricArea}
-                        onMouseLeave={() => setActiveGuidance((current) => {
-                          const next = { ...current };
-                          delete next[criterion.id];
-                          return next;
-                        })}
-                      >
-                        <div className={styles.levelGrid} role="radiogroup" aria-label={`Nível para ${criterion.title}`}>
-                          {criterion.levels.map((level) => (
-                            <button
+              {evaluationCriteria.map((criterion) => {
+                const activeLevelValue = activeGuidance[criterion.id];
+                const guidanceLevel = activeLevelValue !== undefined
+                  ? criterion.levels.find((level) => level.value === activeLevelValue)
+                  : undefined;
+
+                return (
+                  <section
+                    key={criterion.id}
+                    className={`${styles.card} ${styles.criterionCard} ${guidanceLevel ? styles.criterionCardActive : ""} ${!criteriaEnabled ? styles.disabledCard : ""}`}
+                    aria-labelledby={`criterion-${criterion.id}`}
+                  >
+                    <div className={styles.criterionTitleRow}>
+                      <span className={styles.questionNumber}>Q{criterion.question}</span>
+                      <div>
+                        <h3 id={`criterion-${criterion.id}`}>{criterion.title}</h3>
+                        <p>{criterion.prompt}</p>
+                      </div>
+                    </div>
+
+                    <div
+                      className={styles.rubricArea}
+                      onMouseLeave={() => setActiveGuidance((current) => {
+                        if (!(criterion.id in current)) return current;
+                        const next = { ...current };
+                        delete next[criterion.id];
+                        return next;
+                      })}
+                    >
+                      <div className={styles.levelGrid} role="radiogroup" aria-label={`Nível para ${criterion.title}`}>
+                        {criterion.levels.map((level) => {
+                          const isHovered = activeLevelValue === level.value;
+                          const isSelected = selectedScores[criterion.id] === level.value;
+                          return (
+                            <div
                               key={level.value}
-                              type="button"
-                              role="radio"
-                              aria-checked={selectedScores[criterion.id] === level.value}
-                              aria-disabled={!criteriaEnabled}
-                              aria-label={`${level.value} – ${level.label}`}
-                              aria-describedby={guidanceLevel ? `guidance-${criterion.id}` : undefined}
-                              disabled={isSubmitted(selected)}
+                              className={styles.levelItem}
                               onMouseEnter={() => setActiveGuidance((current) => ({ ...current, [criterion.id]: level.value }))}
-                              onFocus={() => setActiveGuidance((current) => ({ ...current, [criterion.id]: level.value }))}
-                              onBlur={() => setActiveGuidance((current) => {
+                              onMouseLeave={() => setActiveGuidance((current) => {
+                                if (current[criterion.id] !== level.value) return current;
                                 const next = { ...current };
                                 delete next[criterion.id];
                                 return next;
                               })}
-                              onClick={() => {
-                                if (!criteriaEnabled || isSubmitted(selected)) return;
-                                setScores((current) => ({ ...current, [selected.id]: { ...(current[selected.id] ?? {}), [criterion.id]: level.value } }));
-                                setNotice("");
-                              }}
-                              className={`${styles.levelOption} ${selectedScores[criterion.id] === level.value ? styles.levelSelected : ""}`}
                             >
-                              <span className={styles.levelLabel}><b>{level.value}</b><span>{level.label}</span></span>
-                            </button>
-                          ))}
-                        </div>
-                        <div className={`${styles.guidanceDisclosure} ${guidanceLevel ? styles.guidanceDisclosureOpen : ""}`}>
-                          <div
-                            id={`guidance-${criterion.id}`}
-                            className={`${styles.guidancePanel} ${guidanceLevel ? styles.guidancePanelOpen : ""}`}
-                            aria-hidden={!guidanceLevel}
-                          >
-                            {guidanceLevel && <><strong>{guidanceLevel.value} · {guidanceLevel.label}</strong><p>{guidanceLevel.description}</p></>}
+                              <button
+                                type="button"
+                                role="radio"
+                                aria-checked={isSelected}
+                                aria-disabled={!criteriaEnabled}
+                                aria-label={`${level.value} – ${level.label}`}
+                                aria-describedby={isHovered ? `guidance-${criterion.id}` : undefined}
+                                disabled={isSubmitted(selected)}
+                                onFocus={() => setActiveGuidance((current) => ({ ...current, [criterion.id]: level.value }))}
+                                onBlur={() => setActiveGuidance((current) => {
+                                  if (current[criterion.id] !== level.value) return current;
+                                  const next = { ...current };
+                                  delete next[criterion.id];
+                                  return next;
+                                })}
+                                onClick={() => {
+                                  if (!criteriaEnabled || isSubmitted(selected)) return;
+                                  setScores((current) => ({ ...current, [selected.id]: { ...(current[selected.id] ?? {}), [criterion.id]: level.value } }));
+                                  setNotice("");
+                                }}
+                                className={`${styles.levelOption} ${isSelected ? styles.levelSelected : ""}`}
+                              >
+                                <span className={styles.levelValue}>{level.value}</span>
+                              </button>
+                              <span className={styles.levelCaption} aria-hidden="true">{level.label}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {guidanceLevel && (
+                        <div
+                          id={`guidance-${criterion.id}`}
+                          role="tooltip"
+                          className={`${styles.guidanceTooltip} ${styles[`guidanceAlign${guidanceLevel.value}`]}`}
+                        >
+                          <div className={styles.guidanceTooltipInner}>
+                            <strong className={styles.guidanceTooltipTitle}>{guidanceLevel.label}</strong>
+                            <p className={styles.guidanceTooltipDescription}>{guidanceLevel.description}</p>
                           </div>
                         </div>
-                      </div>
-                    );
-                  })()}
-                </section>
-              ))}
+                      )}
+                    </div>
+                  </section>
+                );
+              })}
 
               <section className={`${styles.card} ${!criteriaEnabled ? styles.disabledCard : ""}`}>
                 <div className={styles.criterionTitleRow}>
