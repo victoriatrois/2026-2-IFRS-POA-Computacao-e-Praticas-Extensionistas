@@ -51,7 +51,8 @@ public class ProjectController {
             @ApiResponse(responseCode = "200", description = "File processed; import summary returned"),
             @ApiResponse(responseCode = "400", description = "File or import data is invalid"),
             @ApiResponse(responseCode = "401", description = "Access token is missing, invalid, or expired"),
-            @ApiResponse(responseCode = "403", description = "ADMIN role required")
+            @ApiResponse(responseCode = "403", description = "ADMIN role required"),
+            @ApiResponse(responseCode = "409", description = "An import is already processing for this event")
     })
     public ResponseEntity<ProjectImportResponseDTO> importProjects(
             @Parameter(description = "CSV file containing registrations", required = true) @RequestParam("file") MultipartFile file,

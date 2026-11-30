@@ -3,6 +3,7 @@ package ifrs.edu.avaliacao_mnr.service;
 import ifrs.edu.avaliacao_mnr.dto.EditionPhase;
 import ifrs.edu.avaliacao_mnr.enums.EventPhase;
 import ifrs.edu.avaliacao_mnr.enums.EventStatus;
+import ifrs.edu.avaliacao_mnr.enums.TriageStatus;
 import ifrs.edu.avaliacao_mnr.model.Event;
 import ifrs.edu.avaliacao_mnr.repository.EventRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -12,14 +13,17 @@ import ifrs.edu.avaliacao_mnr.dto.EventResponseDTO;
 
 import java.util.List;
 import java.util.Optional;
+import java.time.OffsetDateTime;
 
 @Service
 public class EventService {
 
     private final EventRepository eventRepository;
+    private final EventTriageService triageService;
 
-    public EventService(EventRepository eventRepository) {
+    public EventService(EventRepository eventRepository, EventTriageService triageService) {
         this.eventRepository = eventRepository;
+        this.triageService = triageService;
     }
 
     @Transactional
@@ -42,11 +46,13 @@ public class EventService {
 
     @Transactional(readOnly = true)
     public EditionPhase listEditionPhaseData() {
+        triageService.expire();
         Optional<Event> selectedEvent = findEventStatus();
 
         if (selectedEvent.isEmpty()) {
             return new EditionPhase(
                 EventPhase.BETWEEN_EVENTS,
+                null,
                 null,
                 null,
                 null,
@@ -56,12 +62,22 @@ public class EventService {
 
         Event event = selectedEvent.get();
         if (event.getStatus() == EventStatus.OPEN) {
-            throw new UnsupportedOperationException("Edition phase is not yet implemented for this scenario");
+            if (event.getTriageStatus() != TriageStatus.COMPLETED) {
+                return new EditionPhase(EventPhase.SETUP, event.getStatus(), event.getTriageStatus(),
+                        event.getName(), event.getDate().getYear(), List.of(), List.of());
+            }
+            if (event.getEvaluationStartAt() != null
+                    && !event.getEvaluationStartAt().isAfter(OffsetDateTime.now())) {
+                throw new UnsupportedOperationException("Edition phase is not yet implemented after evaluation starts");
+            }
+            return new EditionPhase(EventPhase.TRIAGE, event.getStatus(), event.getTriageStatus(),
+                    event.getName(), event.getDate().getYear(), List.of(), List.of());
         }
 
         return new EditionPhase(
             EventPhase.BETWEEN_EVENTS,
             event.getStatus(),
+            event.getTriageStatus(),
             event.getName(),
             event.getDate().getYear(),
             List.of(),

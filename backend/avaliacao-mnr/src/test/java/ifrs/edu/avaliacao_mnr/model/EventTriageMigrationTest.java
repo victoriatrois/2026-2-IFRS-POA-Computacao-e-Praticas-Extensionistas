@@ -34,6 +34,30 @@ class EventTriageMigrationTest {
                 assertTrue(result.next());
                 assertEquals("COMPLETED", result.getString("triage_status"));
             }
+
+        }
+    }
+
+    @Test
+    void leaseMigrationFailsLegacyProcessingAndKeepsOtherStatuses() throws Exception {
+        try (Connection connection = DriverManager.getConnection(
+                "jdbc:h2:mem:triage_lease_migration;MODE=PostgreSQL", "sa", "");
+             Statement statement = connection.createStatement()) {
+            statement.execute("CREATE TABLE events (id BIGINT PRIMARY KEY, triage_status VARCHAR(20) NOT NULL)");
+            statement.execute("INSERT INTO events VALUES (1, 'PROCESSING'), (2, 'COMPLETED'), (3, 'NOT_STARTED')");
+            ScriptUtils.executeSqlScript(connection,
+                    new ClassPathResource("db/migration/V12__add_triage_lease.sql"));
+            try (ResultSet result = statement.executeQuery(
+                    "SELECT triage_status, triage_heartbeat_at, triage_attempt_id FROM events ORDER BY id")) {
+                assertTrue(result.next());
+                assertEquals("FAILED", result.getString(1));
+                assertEquals(null, result.getObject(2));
+                assertEquals(null, result.getString(3));
+                assertTrue(result.next());
+                assertEquals("COMPLETED", result.getString(1));
+                assertTrue(result.next());
+                assertEquals("NOT_STARTED", result.getString(1));
+            }
         }
     }
 }

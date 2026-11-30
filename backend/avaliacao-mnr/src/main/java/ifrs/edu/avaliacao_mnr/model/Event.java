@@ -1,15 +1,18 @@
 package ifrs.edu.avaliacao_mnr.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import ifrs.edu.avaliacao_mnr.enums.EventStatus;
 import ifrs.edu.avaliacao_mnr.enums.TriageStatus;
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 
 @Entity
 @Table(name = "events")
+@DynamicUpdate
 public class Event {
 
     @Id
@@ -33,6 +36,14 @@ public class Event {
     @Column(name = "triage_status", nullable = false, length = 20)
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private TriageStatus triageStatus = TriageStatus.NOT_STARTED;
+
+    @Column(name = "triage_heartbeat_at")
+    @JsonIgnore
+    private OffsetDateTime triageHeartbeatAt;
+
+    @Column(name = "triage_attempt_id", length = 36)
+    @JsonIgnore
+    private String triageAttemptId;
 
     @Column(name = "evaluation_start_at")
     private OffsetDateTime evaluationStartAt;

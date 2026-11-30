@@ -13,6 +13,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
@@ -20,6 +23,7 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.ScheduledFuture;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -35,45 +39,69 @@ public class ProjectImportService {
     private final ExcelParserService excelParserService;
     private final EventRepository eventRepository;
     private final ProjectRepository projectRepository;
+    private final EventTriageService triageService;
+    private final TransactionTemplate transactions;
 
-    @org.springframework.beans.factory.annotation.Autowired
     public ProjectImportService(CsvParserService csvParserService,
                                 ExcelParserService excelParserService,
                                 EventRepository eventRepository,
-                                ProjectRepository projectRepository) {
+                                ProjectRepository projectRepository,
+                                EventTriageService triageService,
+                                PlatformTransactionManager transactionManager) {
         this.csvParserService = csvParserService;
         this.excelParserService = excelParserService;
         this.eventRepository = eventRepository;
         this.projectRepository = projectRepository;
+        this.triageService = triageService;
+        this.transactions = new TransactionTemplate(transactionManager);
+        this.transactions.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
-    public ProjectImportService(CsvParserService csvParserService,
-                                EventRepository eventRepository,
-                                ProjectRepository projectRepository) {
-        this(csvParserService, null, eventRepository, projectRepository);
-    }
-
-    @Transactional
     public ProjectImportResponseDTO importProjects(MultipartFile file, Long eventId, String eventName) {
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("File must not be empty.");
         }
 
-        // 1. Resolve Event
-        Event event = resolveEvent(file, eventId, eventName);
+        ImportAttempt attempt = transactions.execute(status -> {
+            Event event = resolveEvent(file, eventId, eventName);
+            return new ImportAttempt(event.getId(), triageService.begin(event.getId()));
+        });
 
-        // 2. Parse file (CSV or Excel)
-        List<ProjectImportDTO> parsedDtos;
-        if (isExcel(file)) {
-            if (excelParserService == null) {
-                throw new IllegalStateException("Excel parser service is not configured.");
+        ScheduledFuture<?> heartbeat = null;
+        try {
+            heartbeat = triageService.startHeartbeat(attempt.eventId(), attempt.token());
+            List<ProjectImportDTO> parsedDtos;
+            if (isExcel(file)) {
+                if (excelParserService == null) {
+                    throw new IllegalStateException("Excel parser service is not configured.");
+                }
+                parsedDtos = excelParserService.parseExcel(file);
+            } else {
+                parsedDtos = csvParserService.parseCsv(file);
             }
-            parsedDtos = excelParserService.parseExcel(file);
-        } else {
-            parsedDtos = csvParserService.parseCsv(file);
+            return transactions.execute(status -> {
+                Event event = eventRepository.findById(attempt.eventId())
+                        .orElseThrow(() -> new IllegalStateException("Event no longer exists"));
+                ProjectImportResponseDTO response = persistProjects(event, parsedDtos);
+                triageService.complete(attempt.eventId(), attempt.token());
+                return response;
+            });
+        } catch (RuntimeException e) {
+            try {
+                triageService.fail(attempt.eventId(), attempt.token());
+            } catch (RuntimeException failure) {
+                e.addSuppressed(failure);
+                log.error("Could not persist failed triage for event {}", attempt.eventId(), failure);
+            }
+            throw e;
+        } finally {
+            if (heartbeat != null) {
+                heartbeat.cancel(false);
+            }
         }
+    }
 
-        // 3. Persist / Update Projects (Idempotent)
+    private ProjectImportResponseDTO persistProjects(Event event, List<ProjectImportDTO> parsedDtos) {
         int totalProcessed = 0;
         int totalCreated = 0;
         int totalUpdated = 0;
@@ -128,7 +156,6 @@ public class ProjectImportService {
         );
     }
 
-    @Transactional
     public ProjectImportResponseDTO importProjectsFromCsv(MultipartFile file, Long eventId, String eventName) {
         return importProjects(file, eventId, eventName);
     }
@@ -206,7 +233,9 @@ public class ProjectImportService {
                     newEvent.setDate(LocalDate.now());
                     newEvent.setStatus(EventStatus.OPEN);
                     newEvent.setCreatedAt(OffsetDateTime.now());
-                    return eventRepository.save(newEvent);
+                    return eventRepository.saveAndFlush(newEvent);
                 });
     }
+
+    private record ImportAttempt(Long eventId, String token) {}
 }

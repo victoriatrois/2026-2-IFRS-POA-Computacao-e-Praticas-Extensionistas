@@ -21,7 +21,7 @@ import static org.mockito.Mockito.when;
 class EventServiceTest {
 
     private final EventRepository eventRepository = mock(EventRepository.class);
-    private final EventService eventService = new EventService(eventRepository);
+    private final EventService eventService = new EventService(eventRepository, mock(EventTriageService.class));
 
     @Test
     void selectsOpenEditionBeforePreviousClosedEdition() {

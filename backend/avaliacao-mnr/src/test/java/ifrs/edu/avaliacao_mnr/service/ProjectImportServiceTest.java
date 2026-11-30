@@ -13,6 +13,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.SimpleTransactionStatus;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -34,12 +36,18 @@ class ProjectImportServiceTest {
 
     @Mock
     private ProjectRepository projectRepository;
+    @Mock
+    private EventTriageService triageService;
+    @Mock
+    private PlatformTransactionManager transactionManager;
 
     private ProjectImportService importService;
 
     @BeforeEach
     void setUp() {
-        importService = new ProjectImportService(csvParserService, eventRepository, projectRepository);
+        lenient().when(transactionManager.getTransaction(any())).thenAnswer(invocation -> new SimpleTransactionStatus());
+        importService = new ProjectImportService(csvParserService, null, eventRepository, projectRepository,
+                triageService, transactionManager);
     }
 
     @Test
@@ -57,7 +65,8 @@ class ProjectImportServiceTest {
         savedEvent.setDate(LocalDate.now());
         savedEvent.setStatus(EventStatus.OPEN);
         savedEvent.setCreatedAt(OffsetDateTime.now());
-        when(eventRepository.save(any(Event.class))).thenReturn(savedEvent);
+        when(eventRepository.saveAndFlush(any(Event.class))).thenReturn(savedEvent);
+        when(eventRepository.findById(10L)).thenReturn(Optional.of(savedEvent));
 
         ProjectImportDTO dto1 = new ProjectImportDTO(
                 "Projeto 1", "http://pdf", "n1", "http://youtube", "Aluno 1",

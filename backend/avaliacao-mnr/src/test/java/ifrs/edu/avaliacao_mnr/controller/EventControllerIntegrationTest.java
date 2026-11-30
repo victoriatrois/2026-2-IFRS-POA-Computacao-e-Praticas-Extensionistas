@@ -3,7 +3,6 @@ package ifrs.edu.avaliacao_mnr.controller;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.nullValue;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -11,8 +10,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ifrs.edu.avaliacao_mnr.enums.EventStatus;
+import ifrs.edu.avaliacao_mnr.enums.TriageStatus;
 import ifrs.edu.avaliacao_mnr.model.Event;
-import ifrs.edu.avaliacao_mnr.service.EventService;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,6 +29,7 @@ import ifrs.edu.avaliacao_mnr.repository.EventRepository;
 import jakarta.inject.Inject;
 
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -43,8 +43,6 @@ public class EventControllerIntegrationTest {
     MockMvc mvc;
 
     @Inject EventRepository eventRepository;
-
-    @Inject EventService eventService;
 
     @BeforeEach
     void clearDatabase() {
@@ -61,6 +59,7 @@ public class EventControllerIntegrationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.phase", is("BETWEEN_EVENTS")))
         .andExpect(jsonPath("$.eventStatus", is(nullValue())))
+        .andExpect(jsonPath("$.triageStatus", is(nullValue())))
         .andExpect(jsonPath("$.eventName", is(nullValue())))
         .andExpect(jsonPath("$.editionYear", is(nullValue())))
         .andExpect(jsonPath("$.priorityActions", is(empty())))
@@ -102,10 +101,30 @@ public class EventControllerIntegrationTest {
     }
 
     @Test
-    public void shouldNotReturnBetweenEventsForAnOpenEdition() {
-        eventRepository.save(new Event("Edição atual", null, LocalDate.of(2026, 9, 10), EventStatus.OPEN));
+    public void shouldReturnSetupForUnfinishedOrFailedTriageAndTriageWhenComplete() throws Exception {
+        Event event = eventRepository.save(new Event("Edição atual", null, LocalDate.of(2026, 9, 10), EventStatus.OPEN));
+        for (TriageStatus triageStatus : TriageStatus.values()) {
+            event.setTriageStatus(triageStatus);
+            eventRepository.saveAndFlush(event);
+            mvc.perform(get("/api/events/edition")
+                    .with(user("ADMIN").authorities(() -> "EVENT_READ")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phase", is(triageStatus == TriageStatus.COMPLETED ? "TRIAGE" : "SETUP")))
+                .andExpect(jsonPath("$.triageStatus", is(triageStatus.name())));
+        }
+    }
 
-        assertThrows(UnsupportedOperationException.class, () -> eventService.listEditionPhaseData());
+    @Test
+    public void shouldReturnSetupWhenTriageFailedEvenAfterScheduledStart() throws Exception {
+        Event event = new Event("Edição atual", null, LocalDate.of(2026, 9, 10), EventStatus.OPEN);
+        event.setTriageStatus(TriageStatus.FAILED);
+        event.setEvaluationStartAt(OffsetDateTime.now().minusDays(1));
+        eventRepository.save(event);
+
+        mvc.perform(get("/api/events/edition").with(user("ADMIN").authorities(() -> "EVENT_READ")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phase", is("SETUP")))
+                .andExpect(jsonPath("$.triageStatus", is("FAILED")));
     }
 
 }

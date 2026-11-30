@@ -48,7 +48,8 @@ public class EventController {
 
         @GetMapping("/edition")
         @PreAuthorize("hasAuthority('EVENT_READ')")
-        @Operation(summary = "Find an event's edition", description = "Returns an event's edition and phase.")
+        @Operation(summary = "Find an event's edition", description = "Returns the edition, phase and triage status. "
+                        + "An interrupted triage expires after five minutes without a heartbeat and is reported as FAILED.")
         @SecurityRequirement(name = "bearerAuth")
         public ResponseEntity<EditionPhase> getEventEdition() {
                 return ResponseEntity.ok(eventService.listEditionPhaseData());
