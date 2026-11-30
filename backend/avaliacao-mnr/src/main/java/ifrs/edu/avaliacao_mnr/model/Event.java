@@ -1,6 +1,8 @@
 package ifrs.edu.avaliacao_mnr.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import ifrs.edu.avaliacao_mnr.enums.EventStatus;
+import ifrs.edu.avaliacao_mnr.enums.TriageStatus;
 import jakarta.persistence.*;
 
 import java.time.LocalDate;
@@ -26,6 +28,14 @@ public class Event {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 50)
     private EventStatus status;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "triage_status", nullable = false, length = 20)
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private TriageStatus triageStatus = TriageStatus.NOT_STARTED;
+
+    @Column(name = "evaluation_start_at")
+    private OffsetDateTime evaluationStartAt;
 
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt;
@@ -85,6 +95,22 @@ public class Event {
 
     public void setStatus(EventStatus status) {
         this.status = status;
+    }
+
+    public TriageStatus getTriageStatus() {
+        return triageStatus;
+    }
+
+    public void setTriageStatus(TriageStatus triageStatus) {
+        this.triageStatus = triageStatus;
+    }
+
+    public OffsetDateTime getEvaluationStartAt() {
+        return evaluationStartAt;
+    }
+
+    public void setEvaluationStartAt(OffsetDateTime evaluationStartAt) {
+        this.evaluationStartAt = evaluationStartAt;
     }
 
     public OffsetDateTime getCreatedAt() {

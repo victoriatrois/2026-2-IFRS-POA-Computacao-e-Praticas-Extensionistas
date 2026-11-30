@@ -6,11 +6,13 @@ import ifrs.edu.avaliacao_mnr.repository.EventRepository;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -49,4 +51,27 @@ class EventServiceTest {
         assertThrows(IllegalStateException.class, eventService::findEventStatus);
     }
 
+    @Test
+    void preservesEvaluationStartWhenUpdateDoesNotIncludeIt() {
+        Event existing = new Event("Edição", null, LocalDate.of(2026, 9, 10), EventStatus.OPEN);
+        OffsetDateTime start = OffsetDateTime.parse("2026-09-10T12:00:00Z");
+        existing.setEvaluationStartAt(start);
+        Event update = new Event("Edição atualizada", null, LocalDate.of(2026, 9, 10), EventStatus.OPEN);
+        when(eventRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(eventRepository.save(existing)).thenReturn(existing);
+
+        assertEquals(start, eventService.updateEvent(1L, update).getEvaluationStartAt());
+    }
+
+    @Test
+    void updatesEvaluationStartWhenProvided() {
+        Event existing = new Event("Edição", null, LocalDate.of(2026, 9, 10), EventStatus.OPEN);
+        Event update = new Event("Edição", null, LocalDate.of(2026, 9, 10), EventStatus.OPEN);
+        OffsetDateTime start = OffsetDateTime.parse("2026-09-10T12:00:00Z");
+        update.setEvaluationStartAt(start);
+        when(eventRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(eventRepository.save(existing)).thenReturn(existing);
+
+        assertEquals(start, eventService.updateEvent(1L, update).getEvaluationStartAt());
+    }
 }

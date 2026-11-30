@@ -86,6 +86,9 @@ public class EventService {
         eventExistent.setDescription(eventUpdated.getDescription());
         eventExistent.setDate(eventUpdated.getDate());
         eventExistent.setStatus(eventUpdated.getStatus());
+        if (eventUpdated.getEvaluationStartAt() != null) {
+            eventExistent.setEvaluationStartAt(eventUpdated.getEvaluationStartAt());
+        }
         return eventRepository.save(eventExistent);
     }
 
