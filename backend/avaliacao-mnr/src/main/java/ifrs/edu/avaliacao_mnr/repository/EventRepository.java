@@ -6,7 +6,9 @@ import ifrs.edu.avaliacao_mnr.model.Event;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.repository.query.Param;
+import jakarta.persistence.LockModeType;
 import org.springframework.stereotype.Repository;
 
 import java.time.OffsetDateTime;
@@ -19,6 +21,10 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     Optional<Event> findByNameIgnoreCase(String name);
     List<Event> findAllByStatus(EventStatus status);
     Optional<Event> findFirstByStatusOrderByDateDescIdDesc(EventStatus status);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select e from Event e where e.id = :id")
+    Optional<Event> findByIdForUpdate(@Param("id") Long id);
 
     @Modifying
     @Query("""

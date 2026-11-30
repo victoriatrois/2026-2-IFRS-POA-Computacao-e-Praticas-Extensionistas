@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -49,10 +50,24 @@ public class EventController {
         @GetMapping("/edition")
         @PreAuthorize("hasAuthority('EVENT_READ')")
         @Operation(summary = "Find an event's edition", description = "Returns the edition, phase and triage status. "
-                        + "An interrupted triage expires after five minutes without a heartbeat and is reported as FAILED.")
+                        + "An interrupted triage expires after five minutes without a heartbeat and is reported as FAILED. "
+                        + "Once evaluation starts, the first request assigns unassigned projects to active administrators. "
+                        + "Administrators receive an automaticAssignmentNotice until it is dismissed for everyone.")
         @SecurityRequirement(name = "bearerAuth")
-        public ResponseEntity<EditionPhase> getEventEdition() {
-                return ResponseEntity.ok(eventService.listEditionPhaseData());
+        public ResponseEntity<EditionPhase> getEventEdition(Authentication authentication) {
+                boolean administrator = authentication.getAuthorities().stream()
+                        .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
+                return ResponseEntity.ok(eventService.listEditionPhaseData(administrator));
+        }
+
+        @DeleteMapping("/{id}/automatic-assignment-notice")
+        @PreAuthorize("hasRole('ADMIN')")
+        @Operation(summary = "Dismiss automatic assignment notice",
+                description = "Dismisses the event's notice for all administrators.")
+        @SecurityRequirement(name = "bearerAuth")
+        public ResponseEntity<Void> dismissAutomaticAssignmentNotice(@PathVariable Long id) {
+                eventService.dismissAutomaticAssignmentNotice(id);
+                return ResponseEntity.noContent().build();
         }
 
         @GetMapping("/{id}")

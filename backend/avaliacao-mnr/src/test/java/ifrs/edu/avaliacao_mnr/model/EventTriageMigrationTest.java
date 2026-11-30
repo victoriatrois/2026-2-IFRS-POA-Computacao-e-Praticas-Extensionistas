@@ -59,5 +59,24 @@ class EventTriageMigrationTest {
                 assertEquals("NOT_STARTED", result.getString(1));
             }
         }
+
+    }
+
+    @Test
+    void automaticAssignmentMigrationPreservesExistingEvents() throws Exception {
+        try (Connection connection = DriverManager.getConnection(
+                "jdbc:h2:mem:assignment_notice_migration;MODE=PostgreSQL", "sa", "");
+             Statement statement = connection.createStatement()) {
+            statement.execute("CREATE TABLE events (id BIGINT PRIMARY KEY)");
+            statement.execute("INSERT INTO events VALUES (1)");
+            ScriptUtils.executeSqlScript(connection,
+                    new ClassPathResource("db/migration/V13__add_automatic_assignment_notice.sql"));
+            try (ResultSet result = statement.executeQuery(
+                    "SELECT auto_assigned_project_count, auto_assignment_notice_dismissed FROM events WHERE id = 1")) {
+                assertTrue(result.next());
+                assertEquals(null, result.getObject(1));
+                assertEquals(false, result.getBoolean(2));
+            }
+        }
     }
 }

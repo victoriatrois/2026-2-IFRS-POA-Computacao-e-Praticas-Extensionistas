@@ -39,7 +39,7 @@ public class ProjectEvaluatorAssignmentService {
     @Transactional
     public ProjectEvaluatorAssignment assign(
             Long eventId, ProjectEvaluatorAssignmentRequestDTO request) {
-        Event event = eventRepository.findById(eventId)
+        Event event = eventRepository.findByIdForUpdate(eventId)
                 .orElseThrow(() -> new EntityNotFoundException("Event not found: " + eventId));
         Project project = projectRepository.findById(request.projectId())
                 .orElseThrow(() -> new EntityNotFoundException("Project not found: " + request.projectId()));
@@ -71,6 +71,8 @@ public class ProjectEvaluatorAssignmentService {
     public void remove(Long assignmentId) {
         ProjectEvaluatorAssignment assignment = assignmentRepository.findById(assignmentId)
                 .orElseThrow(() -> new EntityNotFoundException("Assignment not found: " + assignmentId));
+        eventRepository.findByIdForUpdate(assignment.getProject().getEvent().getId())
+                .orElseThrow(() -> new EntityNotFoundException("Event not found"));
         if (assignment.getEvaluation() != null) {
             throw new AccessDeniedException("Assignment cannot be removed after evaluation has started");
         }

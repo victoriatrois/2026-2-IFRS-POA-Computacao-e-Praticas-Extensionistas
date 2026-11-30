@@ -14,4 +14,5 @@ public record EditionPhase (
     String eventName,
     Integer editionYear,
     List<PriorityAction> priorityActions,
-    List<HomeSection> homeSections) {}
+    List<HomeSection> homeSections,
+    AutomaticAssignmentNotice automaticAssignmentNotice) {}

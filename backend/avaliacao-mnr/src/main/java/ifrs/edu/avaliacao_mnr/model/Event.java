@@ -48,6 +48,14 @@ public class Event {
     @Column(name = "evaluation_start_at")
     private OffsetDateTime evaluationStartAt;
 
+    @JsonIgnore
+    @Column(name = "auto_assigned_project_count")
+    private Integer autoAssignedProjectCount;
+
+    @JsonIgnore
+    @Column(name = "auto_assignment_notice_dismissed", nullable = false)
+    private boolean autoAssignmentNoticeDismissed;
+
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt;
 
@@ -122,6 +130,22 @@ public class Event {
 
     public void setEvaluationStartAt(OffsetDateTime evaluationStartAt) {
         this.evaluationStartAt = evaluationStartAt;
+    }
+
+    public Integer getAutoAssignedProjectCount() {
+        return autoAssignedProjectCount;
+    }
+
+    public void setAutoAssignedProjectCount(Integer autoAssignedProjectCount) {
+        this.autoAssignedProjectCount = autoAssignedProjectCount;
+    }
+
+    public boolean isAutoAssignmentNoticeDismissed() {
+        return autoAssignmentNoticeDismissed;
+    }
+
+    public void setAutoAssignmentNoticeDismissed(boolean dismissed) {
+        this.autoAssignmentNoticeDismissed = dismissed;
     }
 
     public OffsetDateTime getCreatedAt() {

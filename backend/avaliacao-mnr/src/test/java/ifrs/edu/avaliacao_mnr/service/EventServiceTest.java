@@ -3,6 +3,9 @@ package ifrs.edu.avaliacao_mnr.service;
 import ifrs.edu.avaliacao_mnr.enums.EventStatus;
 import ifrs.edu.avaliacao_mnr.model.Event;
 import ifrs.edu.avaliacao_mnr.repository.EventRepository;
+import ifrs.edu.avaliacao_mnr.repository.ProjectRepository;
+import ifrs.edu.avaliacao_mnr.repository.ProjectEvaluatorAssignmentRepository;
+import ifrs.edu.avaliacao_mnr.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -21,7 +24,9 @@ import static org.mockito.Mockito.when;
 class EventServiceTest {
 
     private final EventRepository eventRepository = mock(EventRepository.class);
-    private final EventService eventService = new EventService(eventRepository, mock(EventTriageService.class));
+    private final EventService eventService = new EventService(eventRepository, mock(EventTriageService.class),
+            mock(ProjectRepository.class), mock(ProjectEvaluatorAssignmentRepository.class), mock(UserRepository.class),
+            mock(jakarta.persistence.EntityManager.class));
 
     @Test
     void selectsOpenEditionBeforePreviousClosedEdition() {
