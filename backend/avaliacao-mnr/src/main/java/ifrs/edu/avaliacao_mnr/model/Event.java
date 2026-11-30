@@ -40,6 +40,13 @@ public class Event {
     public Event() {
     }
 
+    public Event(String name, String description, LocalDate date, EventStatus status) {
+        this.name = name;
+        this.description = description;
+        this.date = date;
+        this.status = status;
+    }
+
     public Long getId() {
         return id;
     }

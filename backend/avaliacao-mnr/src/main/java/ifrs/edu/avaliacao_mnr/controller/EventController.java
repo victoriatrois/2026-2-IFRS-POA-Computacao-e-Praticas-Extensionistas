@@ -1,5 +1,6 @@
 package ifrs.edu.avaliacao_mnr.controller;
 
+import ifrs.edu.avaliacao_mnr.dto.EditionPhase;
 import ifrs.edu.avaliacao_mnr.model.Event;
 import ifrs.edu.avaliacao_mnr.service.EventService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -43,6 +44,14 @@ public class EventController {
         })
         public ResponseEntity<List<EventResponseDTO>> getAllEvents() {
                 return ResponseEntity.ok(eventService.listAll());
+        }
+
+        @GetMapping("/edition")
+        @PreAuthorize("hasAuthority('EVENT_READ')")
+        @Operation(summary = "Find an event's edition", description = "Returns an event's edition and phase.")
+        @SecurityRequirement(name = "bearerAuth")
+        public ResponseEntity<EditionPhase> getEventEdition() {
+                return ResponseEntity.ok(eventService.listEditionPhaseData());
         }
 
         @GetMapping("/{id}")

@@ -1,5 +1,8 @@
 package ifrs.edu.avaliacao_mnr.service;
 
+import ifrs.edu.avaliacao_mnr.dto.EditionPhase;
+import ifrs.edu.avaliacao_mnr.enums.EventPhase;
+import ifrs.edu.avaliacao_mnr.enums.EventStatus;
 import ifrs.edu.avaliacao_mnr.model.Event;
 import ifrs.edu.avaliacao_mnr.repository.EventRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -8,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import ifrs.edu.avaliacao_mnr.dto.EventResponseDTO;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class EventService {
@@ -34,6 +38,45 @@ public class EventService {
     @Transactional(readOnly = true)
     public EventResponseDTO findById(Long id) {
         return EventResponseDTO.fromEntity(findEventById(id));
+    }
+
+    @Transactional(readOnly = true)
+    public EditionPhase listEditionPhaseData() {
+        Optional<Event> selectedEvent = findEventStatus();
+
+        if (selectedEvent.isEmpty()) {
+            return new EditionPhase(
+                EventPhase.BETWEEN_EVENTS,
+                null,
+                null,
+                null,
+                List.of(),
+                List.of());
+        }
+
+        Event event = selectedEvent.get();
+        if (event.getStatus() == EventStatus.OPEN) {
+            throw new UnsupportedOperationException("Edition phase is not yet implemented for this scenario");
+        }
+
+        return new EditionPhase(
+            EventPhase.BETWEEN_EVENTS,
+            event.getStatus(),
+            event.getName(),
+            event.getDate().getYear(),
+            List.of(),
+            List.of());
+    }
+
+    Optional<Event> findEventStatus() {
+        List<Event> currentEvents = eventRepository.findAllByStatus(EventStatus.OPEN);
+        if (currentEvents.size() > 1) {
+            throw new IllegalStateException("Only one event may be open at a time");
+        }
+        if (!currentEvents.isEmpty()) {
+            return Optional.of(currentEvents.get(0));
+        }
+        return eventRepository.findFirstByStatusOrderByDateDescIdDesc(EventStatus.CLOSED);
     }
 
     @Transactional
