@@ -50,7 +50,7 @@ public class EventController {
         @GetMapping("/edition")
         @PreAuthorize("hasAuthority('EVENT_READ')")
         @Operation(summary = "Find an event's edition", description = "Returns the edition, phase and triage status. "
-                        + "An interrupted triage expires after five minutes without a heartbeat and is reported as FAILED. "
+                        + "An interrupted triage expires after ten minutes without a heartbeat and is reported as FAILED. "
                         + "Once evaluation starts, the first request assigns unassigned projects to active administrators. "
                         + "Administrators receive an automaticAssignmentNotice until it is dismissed for everyone. "
                         + "Counts refer to the selected edition: projects marked for review, projects without an assignment, "

@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit;
 @Service
 public class EventTriageService {
     private static final Logger log = LoggerFactory.getLogger(EventTriageService.class);
-    private static final long EXPIRY_MINUTES = 5;
+    private static final long EXPIRY_MINUTES = 10;
     private final EventRepository events;
     private final ScheduledThreadPoolExecutor heartbeats = new ScheduledThreadPoolExecutor(2);
     private final TransactionTemplate transactions;

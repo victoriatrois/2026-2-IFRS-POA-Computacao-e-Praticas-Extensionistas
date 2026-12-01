@@ -135,7 +135,7 @@ class EventTriageIntegrationTest {
         try {
             assertTrue(entered.await(10, TimeUnit.SECONDS));
             jdbc.update("update events set triage_heartbeat_at = ? where id = ?",
-                    OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(5).minusSeconds(1), event.getId());
+                    OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(10).minusSeconds(1), event.getId());
             triage.expire();
             assertEquals(TriageStatus.FAILED, events.findById(event.getId()).orElseThrow().getTriageStatus());
             String nextAttempt = triage.begin(event.getId());
@@ -163,7 +163,7 @@ class EventTriageIntegrationTest {
     void homeExpiresAbandonedTriageAndReportsFailure() throws Exception {
         triage.begin(event.getId());
         jdbc.update("update events set triage_heartbeat_at = ? where id = ?",
-                OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(5).minusSeconds(1), event.getId());
+                OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(10).minusSeconds(1), event.getId());
         mvc.perform(get("/api/events/edition").with(user("admin").authorities(() -> "EVENT_READ")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.phase", is("SETUP")))
@@ -172,7 +172,31 @@ class EventTriageIntegrationTest {
     }
 
     @Test
-    void expiryIncludesExactlyFiveMinutesWithoutHeartbeat() {
+    void heartbeatOlderThanFiveMinutesRemainsValid() throws Exception {
+        String attempt = triage.begin(event.getId());
+        jdbc.update("update events set triage_heartbeat_at = ? where id = ?",
+                OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(6), event.getId());
+        mvc.perform(get("/api/events/edition").with(user("admin").authorities(() -> "EVENT_READ")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.triageStatus", is("PROCESSING")));
+        assertThrows(ResponseStatusException.class, () -> triage.begin(event.getId()));
+        triage.complete(event.getId(), attempt);
+        assertEquals(TriageStatus.COMPLETED, events.findById(event.getId()).orElseThrow().getTriageStatus());
+    }
+
+    @Test
+    void startingNewImportExpiresHeartbeatOlderThanTenMinutes() {
+        String oldAttempt = triage.begin(event.getId());
+        jdbc.update("update events set triage_heartbeat_at = ? where id = ?",
+                OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(10).minusSeconds(1), event.getId());
+        assertThrows(IllegalStateException.class, () -> triage.complete(event.getId(), oldAttempt));
+        String newAttempt = triage.begin(event.getId());
+        assertThrows(IllegalStateException.class, () -> triage.complete(event.getId(), oldAttempt));
+        triage.complete(event.getId(), newAttempt);
+    }
+
+    @Test
+    void expiryIncludesHeartbeatAtCutoff() {
         triage.begin(event.getId());
         OffsetDateTime cutoff = OffsetDateTime.parse("2026-01-01T00:00:00Z");
         jdbc.update("update events set triage_heartbeat_at = ? where id = ?", cutoff.plusNanos(1000000), event.getId());
@@ -183,6 +207,23 @@ class EventTriageIntegrationTest {
         int expired = tx.execute(status -> events.expireTriage(TriageStatus.PROCESSING, TriageStatus.FAILED, cutoff));
         assertEquals(1, expired);
         assertEquals(TriageStatus.FAILED, events.findById(event.getId()).orElseThrow().getTriageStatus());
+    }
+
+    @Test
+    void expiredHeartbeatCannotRenewOrFinishBeforeExpiryIsMarked() {
+        String attempt = triage.begin(event.getId());
+        OffsetDateTime cutoff = OffsetDateTime.parse("2026-01-01T00:00:00Z");
+        jdbc.update("update events set triage_heartbeat_at = ? where id = ?", cutoff, event.getId());
+        TransactionTemplate tx = new TransactionTemplate(transactionManager);
+        assertEquals(0, tx.execute(status -> events.heartbeatTriage(event.getId(), attempt, cutoff.plusMinutes(10),
+                cutoff, TriageStatus.PROCESSING)).intValue());
+        assertEquals(0, tx.execute(status -> events.finishTriage(event.getId(), attempt, TriageStatus.COMPLETED,
+                cutoff, TriageStatus.PROCESSING)).intValue());
+        jdbc.update("update events set triage_heartbeat_at = ? where id = ?", cutoff.plusNanos(1000000), event.getId());
+        assertEquals(1, tx.execute(status -> events.heartbeatTriage(event.getId(), attempt, cutoff.plusMinutes(10),
+                cutoff, TriageStatus.PROCESSING)).intValue());
+        assertEquals(1, tx.execute(status -> events.finishTriage(event.getId(), attempt, TriageStatus.COMPLETED,
+                cutoff, TriageStatus.PROCESSING)).intValue());
     }
 
     @Test
@@ -197,7 +238,7 @@ class EventTriageIntegrationTest {
         Future<?> first = executor.submit(() -> imports.importProjects(file(), event.getId(), null, null));
         try {
             assertTrue(entered.await(10, TimeUnit.SECONDS));
-            OffsetDateTime oldHeartbeat = OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(4);
+            OffsetDateTime oldHeartbeat = OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(6);
             jdbc.update("update events set triage_heartbeat_at = ? where id = ?", oldHeartbeat, event.getId());
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(40);
             OffsetDateTime heartbeat;
