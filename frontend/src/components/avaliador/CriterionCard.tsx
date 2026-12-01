@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import type { EvaluationCriterion, RubricLevel } from "@/app/avaliacao/mockData";
+import type { EvaluationCriterion } from "@/app/avaliacao/mockData";
+import CriterionRubric from "@/components/avaliacao/CriterionRubric";
 import styles from "./ProjectEvaluation.module.css";
 
 interface CriterionCardProps {
@@ -17,18 +18,12 @@ export default function CriterionCard({
   onSelectScore,
   disabled = false,
 }: CriterionCardProps) {
-  const [hoveredLevel, setHoveredLevel] = useState<RubricLevel | null>(null);
-
-  const activeLevel =
-    hoveredLevel ||
-    criterion.levels.find((l) => l.value === selectedScore) ||
-    null;
+  const [isTooltipOpen, setIsTooltipOpen] = useState(false);
 
   return (
     <article
-      className={styles.criterionCard}
+      className={`${styles.criterionCard} ${isTooltipOpen ? styles.criterionCardActive : ""}`}
       aria-labelledby={`criterion-${criterion.id}-title`}
-      onMouseLeave={() => setHoveredLevel(null)}
     >
       <div className={styles.criterionTitleRow}>
         <span className={styles.criterionBadge}>Q{criterion.question}</span>
@@ -40,46 +35,13 @@ export default function CriterionCard({
         </div>
       </div>
 
-      <div
-        className={styles.levelGrid}
-        role="radiogroup"
-        aria-label={`Nota para ${criterion.title}`}
-      >
-        {criterion.levels.map((level) => {
-          const isSelected = selectedScore === level.value;
-          return (
-            <button
-              key={level.value}
-              type="button"
-              role="radio"
-              aria-checked={isSelected}
-              disabled={disabled}
-              className={`${styles.levelOption} ${isSelected ? styles.levelSelected : ""}`}
-              onMouseEnter={() => setHoveredLevel(level)}
-              onFocus={() => setHoveredLevel(level)}
-              onBlur={() => setHoveredLevel(null)}
-              onClick={() => onSelectScore(level.value)}
-            >
-              <span className={styles.levelNumber}>{level.value}</span>
-              <span className={styles.levelLabel}>{level.label}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {activeLevel && (
-        <div
-          id={`guidance-${criterion.id}`}
-          className={styles.guidancePanel}
-          role="note"
-          aria-live="polite"
-        >
-          <strong>
-            {activeLevel.value} · {activeLevel.label}
-          </strong>
-          <p>{activeLevel.description}</p>
-        </div>
-      )}
+      <CriterionRubric
+        criterion={criterion}
+        selectedScore={selectedScore}
+        onSelectScore={onSelectScore}
+        disabled={disabled}
+        onTooltipOpenChange={setIsTooltipOpen}
+      />
     </article>
   );
 }

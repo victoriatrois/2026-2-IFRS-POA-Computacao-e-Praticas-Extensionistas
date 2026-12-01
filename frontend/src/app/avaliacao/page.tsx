@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import AppHeader from "@/components/AppHeader";
+import CriterionRubric from "@/components/avaliacao/CriterionRubric";
 import SubmitEvaluationDialog from "@/components/avaliacao/SubmitEvaluationDialog";
 import { submitEvaluationRequest } from "@/services/evaluationService";
 import { evaluationCriteria, mockProjects, type DemoProject } from "./mockData";
@@ -14,7 +15,7 @@ export default function AvaliacaoPage() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("todos");
   const [scores, setScores] = useState<Record<number, Record<string, number>>>({});
-  const [activeGuidance, setActiveGuidance] = useState<Record<string, number>>({});
+  const [activeTooltipCriterionId, setActiveTooltipCriterionId] = useState<string | null>(null);
   const [materialAnswers, setMaterialAnswers] = useState<Record<number, { article: boolean | null; video: boolean | null }>>({});
   const [honorableMention, setHonorableMention] = useState<Record<number, boolean | null>>({});
   const [participantFeedback, setParticipantFeedback] = useState<Record<number, string>>({});
@@ -200,63 +201,35 @@ export default function AvaliacaoPage() {
               </div>
 
               {evaluationCriteria.map((criterion) => (
-                <section key={criterion.id} className={`${styles.card} ${styles.criterionCard} ${!criteriaEnabled ? styles.disabledCard : ""}`} aria-labelledby={`criterion-${criterion.id}`}>
+                <section
+                  key={criterion.id}
+                  className={`${styles.card} ${styles.criterionCard} ${activeTooltipCriterionId === criterion.id ? styles.criterionCardActive : ""} ${!criteriaEnabled ? styles.disabledCard : ""}`}
+                  aria-labelledby={`criterion-${criterion.id}`}
+                >
                   <div className={styles.criterionTitleRow}>
                     <span className={styles.questionNumber}>Q{criterion.question}</span>
-                    <div><h3 id={`criterion-${criterion.id}`}>{criterion.title}</h3><p>{criterion.prompt}</p></div>
+                    <div>
+                      <h3 id={`criterion-${criterion.id}`}>{criterion.title}</h3>
+                      <p>{criterion.prompt}</p>
+                    </div>
                   </div>
-                  {(() => {
-                    const guidanceLevel = criterion.levels.find((level) => level.value === (activeGuidance[criterion.id] ?? selectedScores[criterion.id]));
-                    return (
-                      <div
-                        className={styles.rubricArea}
-                        onMouseLeave={() => setActiveGuidance((current) => {
-                          const next = { ...current };
-                          delete next[criterion.id];
-                          return next;
-                        })}
-                      >
-                        <div className={styles.levelGrid} role="radiogroup" aria-label={`Nível para ${criterion.title}`}>
-                          {criterion.levels.map((level) => (
-                            <button
-                              key={level.value}
-                              type="button"
-                              role="radio"
-                              aria-checked={selectedScores[criterion.id] === level.value}
-                              aria-disabled={!criteriaEnabled}
-                              aria-label={`${level.value} – ${level.label}`}
-                              aria-describedby={guidanceLevel ? `guidance-${criterion.id}` : undefined}
-                              disabled={isSubmitted(selected)}
-                              onMouseEnter={() => setActiveGuidance((current) => ({ ...current, [criterion.id]: level.value }))}
-                              onFocus={() => setActiveGuidance((current) => ({ ...current, [criterion.id]: level.value }))}
-                              onBlur={() => setActiveGuidance((current) => {
-                                const next = { ...current };
-                                delete next[criterion.id];
-                                return next;
-                              })}
-                              onClick={() => {
-                                if (!criteriaEnabled || isSubmitted(selected)) return;
-                                setScores((current) => ({ ...current, [selected.id]: { ...(current[selected.id] ?? {}), [criterion.id]: level.value } }));
-                                setNotice("");
-                              }}
-                              className={`${styles.levelOption} ${selectedScores[criterion.id] === level.value ? styles.levelSelected : ""}`}
-                            >
-                              <span className={styles.levelLabel}><b>{level.value}</b><span>{level.label}</span></span>
-                            </button>
-                          ))}
-                        </div>
-                        <div className={`${styles.guidanceDisclosure} ${guidanceLevel ? styles.guidanceDisclosureOpen : ""}`}>
-                          <div
-                            id={`guidance-${criterion.id}`}
-                            className={`${styles.guidancePanel} ${guidanceLevel ? styles.guidancePanelOpen : ""}`}
-                            aria-hidden={!guidanceLevel}
-                          >
-                            {guidanceLevel && <><strong>{guidanceLevel.value} · {guidanceLevel.label}</strong><p>{guidanceLevel.description}</p></>}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })()}
+
+                  <CriterionRubric
+                    criterion={criterion}
+                    selectedScore={selectedScores[criterion.id]}
+                    onSelectScore={(score) => {
+                      setScores((current) => ({ ...current, [selected.id]: { ...(current[selected.id] ?? {}), [criterion.id]: score } }));
+                      setNotice("");
+                    }}
+                    disabled={isSubmitted(selected)}
+                    selectionBlocked={!criteriaEnabled}
+                    onTooltipOpenChange={(isOpen) => {
+                      setActiveTooltipCriterionId((current) => {
+                        if (isOpen) return criterion.id;
+                        return current === criterion.id ? null : current;
+                      });
+                    }}
+                  />
                 </section>
               ))}
 
