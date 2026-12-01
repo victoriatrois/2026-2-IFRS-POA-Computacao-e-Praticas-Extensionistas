@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -24,8 +25,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 
 // #44 No class-level `@RequestMapping`. Import remains at `/api/projects/import`, while listing uses `/api/events/{eventId}/projects`, so each method defines its full path.
@@ -45,7 +49,7 @@ public class ProjectController {
 
     @PostMapping(value = "/api/projects/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAuthority('PROJECT_IMPORT')")
-    @Operation(summary = "Import projects from CSV", description = "Uploads and validates a project from a CSV file. Requires the ADMIN role.")
+    @Operation(summary = "Import projects from CSV", description = "Uploads and validates projects. evaluationStartAt is an ISO date; evaluations start at midnight in America/Sao_Paulo. Required for a new event and updates an existing event when supplied. Requires the ADMIN role.")
     @SecurityRequirement(name = "bearerAuth")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "File processed; import summary returned"),
@@ -57,8 +61,19 @@ public class ProjectController {
     public ResponseEntity<ProjectImportResponseDTO> importProjects(
             @Parameter(description = "CSV file containing registrations", required = true) @RequestParam("file") MultipartFile file,
             @Parameter(description = "Existing event identifier; optional when eventName is supplied", required = false) @RequestParam(value = "eventId", required = false) Long eventId,
-            @Parameter(description = "Event name to use for the import when eventId is omitted", required = false) @RequestParam(value = "eventName", required = false) String eventName) {
-        ProjectImportResponseDTO response = projectImportService.importProjects(file, eventId, eventName);
+            @Parameter(description = "Event name to use for the import when eventId is omitted", required = false) @RequestParam(value = "eventName", required = false) String eventName,
+            @Parameter(description = "Start date of evaluations (ISO date, YYYY-MM-DD); required when creating an event")
+            @RequestParam(value = "evaluationStartAt", required = false) String evaluationStartAt) {
+        LocalDate evaluationStart = null;
+        if (evaluationStartAt != null) {
+            try {
+                evaluationStart = LocalDate.parse(evaluationStartAt);
+            } catch (DateTimeParseException exception) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Evaluation start must be an ISO date (YYYY-MM-DD)", exception);
+            }
+        }
+        ProjectImportResponseDTO response = projectImportService.importProjects(file, eventId, eventName, evaluationStart);
         return ResponseEntity.ok(response);
     }
 

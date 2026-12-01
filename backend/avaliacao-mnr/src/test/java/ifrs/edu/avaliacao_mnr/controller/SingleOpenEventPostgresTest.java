@@ -91,6 +91,7 @@ class SingleOpenEventPostgresTest {
         mvc.perform(multipart("/api/projects/import").file(
                         new MockMultipartFile("file", "projects.csv", "text/csv", new byte[]{1}))
                         .param("eventName", "Outra")
+                        .param("evaluationStartAt", "2029-01-01")
                         .with(user("admin").authorities(() -> "PROJECT_IMPORT")))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.error").value("event_already_open"));
         assertEquals(1, events.findAllByStatus(EventStatus.OPEN).size());

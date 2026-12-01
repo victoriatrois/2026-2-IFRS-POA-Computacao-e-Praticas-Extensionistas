@@ -19,7 +19,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -34,6 +37,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class ProjectImportService {
 
     private static final Logger log = LoggerFactory.getLogger(ProjectImportService.class);
+    private static final ZoneId EVALUATION_TIME_ZONE = ZoneId.of("America/Sao_Paulo");
 
     private final CsvParserService csvParserService;
     private final ExcelParserService excelParserService;
@@ -57,13 +61,15 @@ public class ProjectImportService {
         this.transactions.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
-    public ProjectImportResponseDTO importProjects(MultipartFile file, Long eventId, String eventName) {
+    public ProjectImportResponseDTO importProjects(MultipartFile file, Long eventId, String eventName,
+                                                   LocalDate evaluationStartAt) {
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("File must not be empty.");
         }
 
+        OffsetDateTime evaluationStart = toEvaluationStart(evaluationStartAt);
         ImportAttempt attempt = transactions.execute(status -> {
-            Event event = resolveEvent(file, eventId, eventName);
+            Event event = resolveEvent(file, eventId, eventName, evaluationStart);
             return new ImportAttempt(event.getId(), triageService.begin(event.getId()));
         });
 
@@ -82,6 +88,9 @@ public class ProjectImportService {
             return transactions.execute(status -> {
                 Event event = eventRepository.findById(attempt.eventId())
                         .orElseThrow(() -> new IllegalStateException("Event no longer exists"));
+                if (evaluationStart != null) {
+                    event.setEvaluationStartAt(evaluationStart);
+                }
                 ProjectImportResponseDTO response = persistProjects(event, parsedDtos);
                 triageService.complete(attempt.eventId(), attempt.token());
                 return response;
@@ -156,8 +165,9 @@ public class ProjectImportService {
         );
     }
 
-    public ProjectImportResponseDTO importProjectsFromCsv(MultipartFile file, Long eventId, String eventName) {
-        return importProjects(file, eventId, eventName);
+    public ProjectImportResponseDTO importProjectsFromCsv(MultipartFile file, Long eventId, String eventName,
+                                                          LocalDate evaluationStartAt) {
+        return importProjects(file, eventId, eventName, evaluationStartAt);
     }
 
     @Transactional(readOnly = true)
@@ -205,7 +215,20 @@ public class ProjectImportService {
                 || contentType.contains("spreadsheet") || contentType.contains("excel");
     }
 
-    private Event resolveEvent(MultipartFile file, Long eventId, String eventName) {
+    private OffsetDateTime toEvaluationStart(LocalDate date) {
+        if (date == null) {
+            return null;
+        }
+        LocalDateTime localDateTime = date.atStartOfDay();
+        List<ZoneOffset> offsets = EVALUATION_TIME_ZONE.getRules().getValidOffsets(localDateTime);
+        if (offsets.size() != 1) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Evaluation start must have an unambiguous midnight in America/Sao_Paulo");
+        }
+        return OffsetDateTime.of(localDateTime, offsets.get(0));
+    }
+
+    private Event resolveEvent(MultipartFile file, Long eventId, String eventName, OffsetDateTime evaluationStart) {
         if (eventId != null) {
             return eventRepository.findById(eventId)
                     .orElseThrow(() -> new IllegalArgumentException("Event not found with ID: " + eventId));
@@ -227,11 +250,16 @@ public class ProjectImportService {
         final String finalName = targetName.trim();
         return eventRepository.findByNameIgnoreCase(finalName)
                 .orElseGet(() -> {
+                    if (evaluationStart == null) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                                "Evaluation start is required when creating an event");
+                    }
                     Event newEvent = new Event();
                     newEvent.setName(finalName);
                     newEvent.setDescription("Criado automaticamente via importação");
                     newEvent.setDate(LocalDate.now());
                     newEvent.setStatus(EventStatus.OPEN);
+                    newEvent.setEvaluationStartAt(evaluationStart);
                     newEvent.setCreatedAt(OffsetDateTime.now());
                     return eventRepository.saveAndFlush(newEvent);
                 });

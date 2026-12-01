@@ -17,6 +17,7 @@ import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequ
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.io.InputStream;
+import java.time.OffsetDateTime;
 
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -87,6 +88,7 @@ class ProjectControllerIntegrationTest {
 
                 mockMvc.perform(multipart("/api/projects/import")
                                 .file(file)
+                                .param("evaluationStartAt", "2090-09-10")
                                 .with(SecurityMockMvcRequestPostProcessors.user("admin")
                                                 .authorities(() -> "PROJECT_IMPORT", () -> "PROJECT_READ",
                                                                 () -> "EVENT_READ")))
@@ -100,12 +102,15 @@ class ProjectControllerIntegrationTest {
                 assertEquals(1, eventRepository.count());
 
                 Long eventId = eventRepository.findAll().get(0).getId();
+                assertEquals(OffsetDateTime.parse("2090-09-10T00:00:00-03:00").toInstant(),
+                        eventRepository.findById(eventId).orElseThrow().getEvaluationStartAt().toInstant());
                 long projectCount = projectRepository.count();
                 assertEquals(projectCount, projectRepository.findByEventId(eventId).size());
 
                 // Test idempotency: re-running the same import should not duplicate projects
                 mockMvc.perform(multipart("/api/projects/import")
                                 .file(file)
+                                .param("evaluationStartAt", "2090-10-11")
                                 .with(SecurityMockMvcRequestPostProcessors.user("admin")
                                                 .authorities(() -> "PROJECT_IMPORT", () -> "PROJECT_READ",
                                                                 () -> "EVENT_READ")))
@@ -114,6 +119,15 @@ class ProjectControllerIntegrationTest {
                                 .andExpect(jsonPath("$.totalUpdated", is((int) projectCount)));
 
                 assertEquals(projectCount, projectRepository.count());
+                assertEquals(OffsetDateTime.parse("2090-10-11T00:00:00-03:00").toInstant(),
+                        eventRepository.findById(eventId).orElseThrow().getEvaluationStartAt().toInstant());
+
+                mockMvc.perform(get("/api/events/edition")
+                                .with(SecurityMockMvcRequestPostProcessors.user("admin")
+                                                .authorities(() -> "EVENT_READ")))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.phase", is("TRIAGE")))
+                                .andExpect(jsonPath("$.importantDates.evaluationStartAt", notNullValue()));
 
                 // Listing is now nested by event and paginated: response is a Page object with
                 // items in "content"
@@ -124,6 +138,42 @@ class ProjectControllerIntegrationTest {
                                 .andExpect(status().isOk())
                                 .andExpect(jsonPath("$.content", hasSize((int) projectCount)))
                                 .andExpect(jsonPath("$.content[0].name", notNullValue()));
+
+                mockMvc.perform(multipart("/api/projects/import").file(file)
+                                .param("eventId", eventId.toString())
+                                .param("evaluationStartAt", "2018-01-10")
+                                .with(SecurityMockMvcRequestPostProcessors.user("admin")
+                                                .authorities(() -> "PROJECT_IMPORT")))
+                                .andExpect(status().isOk());
+                assertEquals(OffsetDateTime.parse("2018-01-10T00:00:00-02:00").toInstant(),
+                        eventRepository.findById(eventId).orElseThrow().getEvaluationStartAt().toInstant());
+
+                mockMvc.perform(multipart("/api/projects/import").file(file)
+                                .param("eventId", eventId.toString())
+                                .with(SecurityMockMvcRequestPostProcessors.user("admin")
+                                                .authorities(() -> "PROJECT_IMPORT")))
+                                .andExpect(status().isOk());
+                assertEquals(OffsetDateTime.parse("2018-01-10T00:00:00-02:00").toInstant(),
+                        eventRepository.findById(eventId).orElseThrow().getEvaluationStartAt().toInstant());
+        }
+
+        @Test
+        void shouldRejectMissingOrInvalidEvaluationStartForNewEvent() throws Exception {
+                MockMultipartFile file = new MockMultipartFile("file", "projects.csv", "text/csv", new byte[]{1});
+                mockMvc.perform(multipart("/api/projects/import").file(file)
+                                .param("eventName", "Novo evento")
+                                .with(SecurityMockMvcRequestPostProcessors.user("admin")
+                                                .authorities(() -> "PROJECT_IMPORT")))
+                                .andExpect(status().isBadRequest());
+                for (String value : new String[]{"", "not-a-date", "2027-01-01T00:00", "2027-01-01T00:00Z", "2018-11-04"}) {
+                        mockMvc.perform(multipart("/api/projects/import").file(file)
+                                        .param("eventName", "Novo evento")
+                                        .param("evaluationStartAt", value)
+                                        .with(SecurityMockMvcRequestPostProcessors.user("admin")
+                                                        .authorities(() -> "PROJECT_IMPORT")))
+                                        .andExpect(status().isBadRequest());
+                }
+                assertEquals(0, eventRepository.count());
         }
 
         // Non-existent eventId returns 404, not an empty list

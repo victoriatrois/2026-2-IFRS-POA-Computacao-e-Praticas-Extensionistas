@@ -84,8 +84,11 @@ class ProjectImportServiceTest {
         savedProject.setCreatedAt(OffsetDateTime.now());
         when(projectRepository.save(any(Project.class))).thenReturn(savedProject);
 
-        ProjectImportResponseDTO response = importService.importProjectsFromCsv(file, null, null);
+        LocalDate start = LocalDate.parse("2027-03-10");
+        ProjectImportResponseDTO response = importService.importProjectsFromCsv(file, null, null, start);
 
+        verify(eventRepository).saveAndFlush(argThat(event ->
+                event.getEvaluationStartAt().equals(OffsetDateTime.parse("2027-03-10T00:00:00-03:00"))));
         assertNotNull(response);
         assertEquals(10L, response.eventId());
         assertEquals("Etapa Regional", response.eventName());
@@ -124,7 +127,7 @@ class ProjectImportServiceTest {
 
         when(projectRepository.save(any(Project.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        ProjectImportResponseDTO response = importService.importProjectsFromCsv(file, 20L, null);
+        ProjectImportResponseDTO response = importService.importProjectsFromCsv(file, 20L, null, null);
 
         assertNotNull(response);
         assertEquals(20L, response.eventId());
@@ -140,6 +143,6 @@ class ProjectImportServiceTest {
     @Test
     void shouldThrowExceptionWhenFileIsEmpty() {
         MockMultipartFile emptyFile = new MockMultipartFile("file", new byte[0]);
-        assertThrows(IllegalArgumentException.class, () -> importService.importProjectsFromCsv(emptyFile, 1L, null));
+        assertThrows(IllegalArgumentException.class, () -> importService.importProjectsFromCsv(emptyFile, 1L, null, null));
     }
 }

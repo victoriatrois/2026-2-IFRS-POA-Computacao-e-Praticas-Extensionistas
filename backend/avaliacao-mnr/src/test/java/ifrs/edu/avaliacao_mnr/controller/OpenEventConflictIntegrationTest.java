@@ -19,6 +19,7 @@ import java.sql.SQLException;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -42,7 +43,7 @@ class OpenEventConflictIntegrationTest {
                 new ConstraintViolationException("constraint failed", new SQLException(), "ux_events_single_open"));
         when(eventService.createEvent(any())).thenThrow(failure);
         when(eventService.updateEvent(anyLong(), any())).thenThrow(failure);
-        when(importService.importProjects(any(), any(), any())).thenThrow(failure);
+        when(importService.importProjects(any(), isNull(), isNull(), isNull())).thenThrow(failure);
 
         mvc.perform(post("/api/events").with(user("admin").authorities(() -> "EVENT_MANAGE"))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"OPEN\"}"))

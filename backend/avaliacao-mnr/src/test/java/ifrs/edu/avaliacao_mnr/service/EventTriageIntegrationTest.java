@@ -82,7 +82,7 @@ class EventTriageIntegrationTest {
             return List.of(project());
         });
 
-        Future<?> first = executor.submit(() -> imports.importProjects(file(), event.getId(), null));
+        Future<?> first = executor.submit(() -> imports.importProjects(file(), event.getId(), null, null));
         try {
             assertTrue(entered.await(10, TimeUnit.SECONDS));
             assertEquals(TriageStatus.PROCESSING, events.findById(event.getId()).orElseThrow().getTriageStatus());
@@ -103,11 +103,23 @@ class EventTriageIntegrationTest {
     void failurePersistsAndAllowsRetry() {
         when(parser.parseCsv(any())).thenThrow(new IllegalArgumentException("Invalid CSV"))
                 .thenReturn(List.of(project()));
-        assertThrows(IllegalArgumentException.class, () -> imports.importProjects(file(), event.getId(), null));
+        assertThrows(IllegalArgumentException.class, () -> imports.importProjects(file(), event.getId(), null, null));
         assertEquals(TriageStatus.FAILED, events.findById(event.getId()).orElseThrow().getTriageStatus());
         assertTrue(projects.findByEventId(event.getId()).isEmpty());
-        imports.importProjects(file(), event.getId(), null);
+        imports.importProjects(file(), event.getId(), null, null);
         assertEquals(TriageStatus.COMPLETED, events.findById(event.getId()).orElseThrow().getTriageStatus());
+    }
+
+    @Test
+    void failedReimportDoesNotChangeEvaluationStart() {
+        OffsetDateTime original = OffsetDateTime.parse("2027-01-10T09:00:00-03:00");
+        event.setEvaluationStartAt(original);
+        events.saveAndFlush(event);
+        when(parser.parseCsv(any())).thenThrow(new IllegalArgumentException("Invalid CSV"));
+
+        assertThrows(IllegalArgumentException.class, () -> imports.importProjects(
+                file(), event.getId(), null, LocalDate.parse("2027-02-10")));
+        assertEquals(original.toInstant(), events.findById(event.getId()).orElseThrow().getEvaluationStartAt().toInstant());
     }
 
     @Test
@@ -119,7 +131,7 @@ class EventTriageIntegrationTest {
             if (!release.await(10, TimeUnit.SECONDS)) throw new IllegalStateException("Test timed out");
             return List.of(project());
         });
-        Future<?> first = executor.submit(() -> imports.importProjects(file(), event.getId(), null));
+        Future<?> first = executor.submit(() -> imports.importProjects(file(), event.getId(), null, null));
         try {
             assertTrue(entered.await(10, TimeUnit.SECONDS));
             jdbc.update("update events set triage_heartbeat_at = ? where id = ?",
@@ -182,7 +194,7 @@ class EventTriageIntegrationTest {
             if (!release.await(45, TimeUnit.SECONDS)) throw new IllegalStateException("Test timed out");
             return List.of(project());
         });
-        Future<?> first = executor.submit(() -> imports.importProjects(file(), event.getId(), null));
+        Future<?> first = executor.submit(() -> imports.importProjects(file(), event.getId(), null, null));
         try {
             assertTrue(entered.await(10, TimeUnit.SECONDS));
             OffsetDateTime oldHeartbeat = OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(4);
@@ -209,7 +221,7 @@ class EventTriageIntegrationTest {
         ProjectImportDTO invalid = new ProjectImportDTO("Outro projeto", null, "n1", null, "Aluno",
                 "123456789012345678901", null, null, true, false);
         when(parser.parseCsv(any())).thenReturn(List.of(project(), invalid));
-        assertThrows(RuntimeException.class, () -> imports.importProjects(file(), event.getId(), null));
+        assertThrows(RuntimeException.class, () -> imports.importProjects(file(), event.getId(), null, null));
         assertTrue(projects.findByEventId(event.getId()).isEmpty());
         assertEquals(TriageStatus.FAILED, events.findById(event.getId()).orElseThrow().getTriageStatus());
     }
