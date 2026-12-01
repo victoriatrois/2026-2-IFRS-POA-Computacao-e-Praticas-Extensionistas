@@ -1,5 +1,5 @@
 import ActionCard from "@/components/ActionCard";
-import { actions, getHomepageActions, type Edition } from "./edition";
+import { getHomepageActionDetails, getHomepageActions, type Edition } from "./edition";
 
 export default function PriorityActions({ edition }: { edition: Edition }) {
   const homepageActions = getHomepageActions(edition);
@@ -12,7 +12,7 @@ export default function PriorityActions({ edition }: { edition: Edition }) {
       </h2>
       <div className={`grid gap-5 md:grid-cols-2 ${edition.phase === "TRIAGE" || edition.phase === "EVALUATION" ? "xl:grid-cols-3" : ""}`}>
         {homepageActions.map((action) => (
-          <ActionCard {...actions[action]} key={action} />
+          <ActionCard {...getHomepageActionDetails(action, edition)} key={action} />
         ))}
       </div>
     </section>

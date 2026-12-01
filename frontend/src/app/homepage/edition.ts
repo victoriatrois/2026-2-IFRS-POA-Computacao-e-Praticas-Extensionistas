@@ -132,6 +132,30 @@ export function getHomepageActions(edition: Edition): ActionId[] {
   return ["CREATE_NEXT_EVENT", ...result.filter((action) => action !== "CREATE_NEXT_EVENT")];
 }
 
+export function getHomepageActionDetails(action: ActionId, edition: Edition): EditionHomepageAction {
+  if (action !== "CREATE_NEXT_EVENT" || edition.phase !== "SETUP"
+      || edition.triageStatus !== "FAILED" || edition.eventName === null) {
+    return actions[action];
+  }
+
+  const params = new URLSearchParams({
+    retryTriage: "true",
+    eventName: edition.eventName,
+  });
+  const evaluationStartAt = edition.importantDates.evaluationStartAt;
+  if (evaluationStartAt !== null) {
+    params.set("evaluationStartAt", evaluationStartAt.slice(0, 10));
+  }
+
+  return {
+    ...actions.CREATE_NEXT_EVENT,
+    title: "Retomar triagem",
+    description: "Reenvie os trabalhos para repetir a triagem da edição aberta sem criar um novo evento.",
+    cta: "Reenviar trabalhos",
+    href: `/importacao?${params.toString()}`,
+  };
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useMemo, ChangeEvent, FormEvent } from "react";
+import { use, useCallback, useEffect, useState, useMemo, ChangeEvent, FormEvent } from "react";
 import AppHeader from "@/components/AppHeader";
 import { apiFetch } from "@/lib/auth";
 
@@ -52,9 +52,25 @@ interface ProjectImportResponse extends ImportSummary {
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
-export default function Home() {
-  const [eventName, setEventName] = useState("");
-  const [evaluationStartAt, setEvaluationStartAt] = useState("");
+interface ImportSearchParams {
+  retryTriage?: string | string[];
+  eventName?: string | string[];
+  evaluationStartAt?: string | string[];
+}
+
+export default function Home({ searchParams }: { searchParams: Promise<ImportSearchParams> }) {
+  const query = use(searchParams);
+  const retryEventName = query.retryTriage === "true" && typeof query.eventName === "string"
+    ? query.eventName
+    : "";
+  const retryingTriage = retryEventName !== "";
+  const queryEvaluationDate = query.evaluationStartAt;
+  const initialEvaluationDate = retryingTriage && typeof queryEvaluationDate === "string"
+      && /^\d{4}-\d{2}-\d{2}$/.test(queryEvaluationDate)
+    ? queryEvaluationDate
+    : "";
+  const [eventName, setEventName] = useState(retryEventName);
+  const [evaluationStartAt, setEvaluationStartAt] = useState(initialEvaluationDate);
   const [file, setFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -173,7 +189,7 @@ export default function Home() {
       return;
     }
 
-    if (!evaluationStartAt) {
+    if (!evaluationStartAt && !retryingTriage) {
       setError("Informe a data de início das avaliações.");
       return;
     }
@@ -182,7 +198,9 @@ export default function Home() {
     const formData = new FormData();
     formData.append("file", file);
     formData.append("eventName", eventName.trim());
-    formData.append("evaluationStartAt", evaluationStartAt);
+    if (!retryingTriage) {
+      formData.append("evaluationStartAt", evaluationStartAt);
+    }
 
     try {
       const res = await apiFetch("/api/projects/import", {
@@ -289,6 +307,11 @@ export default function Home() {
           <p className="text-sm text-slate-500 mb-6">
             Selecione o arquivo de submissões nos formatos <strong>.CSV</strong> ou <strong>.XLSX / .XLS</strong>.
           </p>
+          {retryingTriage && (
+            <p role="note" className="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-800">
+              A triagem de <strong>{eventName}</strong> falhou. Reenvie o arquivo da edição aberta; o nome preenchido reutiliza essa edição em vez de criar outro evento.
+            </p>
+          )}
 
           <form onSubmit={handleImport} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -300,6 +323,7 @@ export default function Home() {
                   id="event-name"
                   type="text"
                   required
+                  readOnly={retryingTriage}
                   value={eventName}
                   onChange={(e) => setEventName(e.target.value)}
                   placeholder="Ex: Etapa Regional 2026, MNR Nacional..."
@@ -321,12 +345,13 @@ export default function Home() {
               </div>
               <div>
                 <label htmlFor="evaluation-start" className="block text-sm font-medium text-slate-700 mb-1">
-                  Data de início das avaliações <span className="text-rose-500">*</span>
+                  Data de início das avaliações {!retryingTriage && <span className="text-rose-500">*</span>}
                 </label>
                 <input
                   id="evaluation-start"
                   type="date"
-                  required
+                  required={!retryingTriage}
+                  readOnly={retryingTriage}
                   value={evaluationStartAt}
                   onChange={(e) => setEvaluationStartAt(e.target.value)}
                   aria-describedby="evaluation-start-help"

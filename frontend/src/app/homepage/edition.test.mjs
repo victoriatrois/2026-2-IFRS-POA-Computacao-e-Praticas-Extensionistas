@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { actions, getHomepageActions, parseEdition, phaseMessages, sections } from "./edition.ts";
+import { actions, getHomepageActionDetails, getHomepageActions, parseEdition, phaseMessages, sections } from "./edition.ts";
 
 const noEdition = {
   phase: "BETWEEN_EVENTS",
@@ -83,5 +83,21 @@ test("provides the specified cards for each phase without duplicating priority a
     const edition = { ...noEdition, phase, priorityActions: ["REVIEW_TRIAGE"] };
     assert.ok(!getHomepageActions(edition).includes("REVIEW_TRIAGE"));
   }
+});
+
+test("turns the failed-triage action into a retry of the existing event", () => {
+  const failedEdition = {
+    ...noEdition,
+    phase: "SETUP",
+    triageStatus: "FAILED",
+    eventName: "Etapa Regional 2026",
+    importantDates: { evaluationStartAt: "2026-09-10T00:00:00-03:00" },
+  };
+  const action = getHomepageActionDetails("CREATE_NEXT_EVENT", failedEdition);
+
+  assert.equal(action.title, "Retomar triagem");
+  assert.equal(action.cta, "Reenviar trabalhos");
+  assert.equal(action.href, "/importacao?retryTriage=true&eventName=Etapa+Regional+2026&evaluationStartAt=2026-09-10");
+  assert.equal(getHomepageActionDetails("CREATE_NEXT_EVENT", noEdition), actions.CREATE_NEXT_EVENT);
 });
 
