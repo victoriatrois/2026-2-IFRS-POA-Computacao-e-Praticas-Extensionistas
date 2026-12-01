@@ -16,6 +16,15 @@ public interface ProjectEvaluatorAssignmentRepository
 
     Optional<ProjectEvaluatorAssignment> findByProjectIdAndEvaluatorId(Long projectId, UUID evaluatorId);
 
+    long countByProjectEventId(Long eventId);
+
+    @Query("""
+        select count(a) from ProjectEvaluatorAssignment a left join a.evaluation e
+        where a.project.event.id = :eventId
+          and (e.id is null or e.status <> ifrs.edu.avaliacao_mnr.enums.EvaluationStatus.SUBMITTED)
+        """)
+    long countPendingByEventId(@Param("eventId") Long eventId);
+
     @EntityGraph(attributePaths = {"project", "evaluation"})
     @Query("""
             select a

@@ -15,6 +15,8 @@ import java.util.UUID;
 public interface UserRepository extends JpaRepository<User, UUID> {
     List<User> findByRole(Role role);
 
+    List<User> findByRoleAndActiveTrueOrderById(Role role);
+
     @Query("""
         SELECT user FROM User user
         WHERE (:role IS NULL OR user.role = :role)

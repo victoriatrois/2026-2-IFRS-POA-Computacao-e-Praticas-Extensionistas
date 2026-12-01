@@ -13,6 +13,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.SimpleTransactionStatus;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -34,12 +36,18 @@ class ProjectImportServiceTest {
 
     @Mock
     private ProjectRepository projectRepository;
+    @Mock
+    private EventTriageService triageService;
+    @Mock
+    private PlatformTransactionManager transactionManager;
 
     private ProjectImportService importService;
 
     @BeforeEach
     void setUp() {
-        importService = new ProjectImportService(csvParserService, eventRepository, projectRepository);
+        lenient().when(transactionManager.getTransaction(any())).thenAnswer(invocation -> new SimpleTransactionStatus());
+        importService = new ProjectImportService(csvParserService, null, eventRepository, projectRepository,
+                triageService, transactionManager);
     }
 
     @Test
@@ -57,7 +65,8 @@ class ProjectImportServiceTest {
         savedEvent.setDate(LocalDate.now());
         savedEvent.setStatus(EventStatus.OPEN);
         savedEvent.setCreatedAt(OffsetDateTime.now());
-        when(eventRepository.save(any(Event.class))).thenReturn(savedEvent);
+        when(eventRepository.saveAndFlush(any(Event.class))).thenReturn(savedEvent);
+        when(eventRepository.findById(10L)).thenReturn(Optional.of(savedEvent));
 
         ProjectImportDTO dto1 = new ProjectImportDTO(
                 "Projeto 1", "http://pdf", "n1", "http://youtube", "Aluno 1",
@@ -75,8 +84,11 @@ class ProjectImportServiceTest {
         savedProject.setCreatedAt(OffsetDateTime.now());
         when(projectRepository.save(any(Project.class))).thenReturn(savedProject);
 
-        ProjectImportResponseDTO response = importService.importProjectsFromCsv(file, null, null);
+        LocalDate start = LocalDate.parse("2027-03-10");
+        ProjectImportResponseDTO response = importService.importProjectsFromCsv(file, null, null, start);
 
+        verify(eventRepository).saveAndFlush(argThat(event ->
+                event.getEvaluationStartAt().equals(OffsetDateTime.parse("2027-03-10T00:00:00-03:00"))));
         assertNotNull(response);
         assertEquals(10L, response.eventId());
         assertEquals("Etapa Regional", response.eventName());
@@ -115,7 +127,7 @@ class ProjectImportServiceTest {
 
         when(projectRepository.save(any(Project.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        ProjectImportResponseDTO response = importService.importProjectsFromCsv(file, 20L, null);
+        ProjectImportResponseDTO response = importService.importProjectsFromCsv(file, 20L, null, null);
 
         assertNotNull(response);
         assertEquals(20L, response.eventId());
@@ -131,6 +143,6 @@ class ProjectImportServiceTest {
     @Test
     void shouldThrowExceptionWhenFileIsEmpty() {
         MockMultipartFile emptyFile = new MockMultipartFile("file", new byte[0]);
-        assertThrows(IllegalArgumentException.class, () -> importService.importProjectsFromCsv(emptyFile, 1L, null));
+        assertThrows(IllegalArgumentException.class, () -> importService.importProjectsFromCsv(emptyFile, 1L, null, null));
     }
 }
