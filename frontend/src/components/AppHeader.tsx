@@ -16,7 +16,7 @@ interface AppHeaderProps {
 }
 
 const adminItems: { id: AdminHeaderItem; label: string; href?: string; icon: string }[] = [
-  { id: "home", label: "Home", href: "/", icon: "home" },
+  { id: "home", label: "Home", href: "/homepage", icon: "home" },
   { id: "panel", label: "Painel", href: "/dashboard", icon: "panel" },
   { id: "evaluate", label: "Avaliar", href: "/avaliacao", icon: "evaluate" },
   { id: "mentions", label: "Menções", icon: "mentions" },
@@ -68,7 +68,7 @@ export default function AppHeader({ variant, activeItem, userName }: AppHeaderPr
   return (
     <header className={`${styles.header} ${styles[variant]}`}>
       <div className={styles.identity}>
-        <Link className={styles.brand} href={variant === "evaluator" ? "/avaliador" : "/"} aria-label="MNR, início">
+        <Link className={styles.brand} href={variant === "evaluator" ? "/avaliador" : variant === "admin" ? "/homepage" : "/"} aria-label="MNR, início">
           <Image src="/avaliador/mnr-logo.png" alt="MNR" width={93} height={34} priority />
         </Link>
         <span className={styles.separator} aria-hidden="true" />

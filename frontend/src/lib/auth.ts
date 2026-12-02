@@ -185,5 +185,5 @@ export async function signOut(): Promise<void> {
 }
 
 export function getHomeForRole(role: string): string {
-  return role === "EVALUATOR" ? "/avaliador" : "/";
+  return role === "EVALUATOR" ? "/avaliador" : "/homepage";
 }
