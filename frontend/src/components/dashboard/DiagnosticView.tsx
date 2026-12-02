@@ -45,6 +45,11 @@ export function buildDiagnosticStepsFromProject(
   // Current backend DTO does not persist per-step failure reasons yet.
   const pdfMissing = !project.pdfUrl?.trim();
   const videoMissing = !project.videoUrl?.trim();
+  const fallbackStatus = project.status === "rejected" ? "rejected" : "pending";
+  const statusDescription =
+    fallbackStatus === "rejected"
+      ? "reprovado na pré-avaliação automática"
+      : "sinalizado como pendente na pré-avaliação automática";
 
   return {
     isStepFallback: !pdfMissing || !videoMissing,
@@ -54,8 +59,8 @@ export function buildDiagnosticStepsFromProject(
         title: "Número de páginas do PDF",
         description: pdfMissing
           ? "Nenhum link de PDF foi informado na submissão do projeto."
-          : "O projeto foi sinalizado na pré-avaliação automática. Como o detalhamento individual ainda não é salvo pelo servidor, confira o PDF manualmente.",
-        status: pdfMissing ? "rejected" : "pending",
+          : `O projeto foi ${statusDescription}. Como o servidor ainda não detalha qual etapa individual falhou, confira se o PDF atende ao limite de páginas exigido.`,
+        status: pdfMissing ? "rejected" : fallbackStatus,
         actionLabel: "Ver PDF",
         actionUrl: project.pdfUrl,
       },
@@ -64,8 +69,8 @@ export function buildDiagnosticStepsFromProject(
         title: "Minutagem do vídeo",
         description: videoMissing
           ? "Nenhum link de vídeo foi informado na submissão do projeto."
-          : "O projeto foi sinalizado na pré-avaliação automática. Como o detalhamento individual ainda não é salvo pelo servidor, confira a duração do vídeo manualmente.",
-        status: videoMissing ? "rejected" : "pending",
+          : `O projeto foi ${statusDescription}. Como o servidor ainda não detalha qual etapa individual falhou, confira se a duração do vídeo está entre 3 e 5 minutos.`,
+        status: videoMissing ? "rejected" : fallbackStatus,
         actionLabel: "Ver vídeo",
         actionUrl: project.videoUrl,
       },
