@@ -1,0 +1,416 @@
+.page {
+  min-height: calc(100vh - 64px);
+  background-color: #f8fafc;
+  color: #1e293b;
+  font-family: Arial, Helvetica, sans-serif;
+  padding-bottom: 64px;
+}
+
+.container {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 6px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background-color: #ffffff;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.backLink:hover {
+  background-color: #f1f5f9;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.pageHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pageTitle {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+  color: #111827;
+  letter-spacing: -0.4px;
+}
+
+.pageSubtitle {
+  margin: 0;
+  font-size: 14px;
+  color: #64748b;
+}
+
+.demoNotice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 1px solid #bae6fd;
+  background-color: #f0f9ff;
+  color: #0369a1;
+  font-size: 13px;
+}
+
+.fallbackNotice {
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background-color: #f1f5f9;
+  color: #334155;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Project Summary Card */
+.summaryCard {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+}
+
+.summaryTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.summaryIdentity {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+  flex: 1 1 420px;
+}
+
+.summaryTitleGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.projectTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #111827;
+  line-height: 1.35;
+}
+
+.projectSubtitle {
+  margin: 0;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.metaGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 16px 24px;
+  padding-top: 18px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.metaItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.metaLabel {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  text-transform: uppercase;
+}
+
+.metaValue {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1e293b;
+  overflow-wrap: anywhere;
+}
+
+/* Timeline Section */
+.stepsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.stepsHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stepsTitle {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: #111827;
+}
+
+.stepsSubtitle {
+  margin: 0;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.timelineItem {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 18px;
+  position: relative;
+}
+
+.timelineRail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 22px;
+}
+
+.timelineMarker {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  flex-shrink: 0;
+  z-index: 2;
+}
+
+.markerValidated {
+  background-color: #22c55e;
+}
+
+.markerPending {
+  background-color: #eab308;
+}
+
+.markerRejected {
+  background-color: #dc2626;
+}
+
+.timelineConnector {
+  width: 2px;
+  flex: 1 1 auto;
+  min-height: 24px;
+  margin-top: 4px;
+  margin-bottom: -22px;
+}
+
+.connectorValidated {
+  background-color: #22c55e;
+}
+
+.connectorPending {
+  background-color: #eab308;
+}
+
+.connectorRejected {
+  background-color: #dc2626;
+}
+
+.stepCardWrapper {
+  padding-bottom: 18px;
+}
+
+.timelineItem:last-child .stepCardWrapper {
+  padding-bottom: 0;
+}
+
+.stepCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 24px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.stepCardPending {
+  background-color: #fefce8;
+  border-color: #eab308;
+}
+
+.stepCardRejected {
+  background-color: #fff1f2;
+  border-color: #f87171;
+}
+
+.stepContent {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.stepTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.stepCardPending .stepTitle {
+  color: #a16207;
+}
+
+.stepCardRejected .stepTitle {
+  color: #b91c1c;
+}
+
+.stepDescription {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #64748b;
+}
+
+.stepCardPending .stepDescription {
+  color: #854d0e;
+}
+
+.stepCardRejected .stepDescription {
+  color: #991b1b;
+}
+
+.stepActions {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.actionButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  transition: filter 140ms ease, transform 140ms ease;
+}
+
+.actionButton:hover {
+  filter: brightness(0.95);
+  transform: translateY(-1px);
+}
+
+.actionPending {
+  background-color: #eab308;
+  color: #ffffff;
+}
+
+.actionRejected {
+  background-color: #dc2626;
+  color: #ffffff;
+}
+
+.actionUnavailable {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  background-color: rgba(255, 255, 255, 0.7);
+  border: 1px dashed currentColor;
+  color: inherit;
+}
+
+.stepStatusArea {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+
+/* Loading & Error states */
+.stateCard {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 40px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: #475569;
+  font-size: 14px;
+}
+
+.stateCardError {
+  border-color: #fecdd3;
+  background-color: #fff1f2;
+  color: #9f1239;
+}
+
+@media (max-width: 720px) {
+  .container {
+    padding: 20px 16px;
+  }
+
+  .stepCard {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 16px 18px;
+    gap: 14px;
+  }
+
+  .timelineItem {
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 12px;
+  }
+}

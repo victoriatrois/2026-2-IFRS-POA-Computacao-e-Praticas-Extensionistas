@@ -1,17 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import styles from "./DashboardRefined.module.css";
-
-/**
- * ============================================================================
- * ATENÇÃO TAYLAN (PR / Issue #91):
- * Este botão "Ver diagnóstico" é o ponto de entrada para a tela de diagnóstico
- * de pré-avaliação que você está implementando na Issue #91.
- * 
- * Conecte a ação de clique ou navegação para a sua tela aqui:
- * (ex: router.push(`/dashboard/diagnostico/${projectId}`) ou abertura de modal).
- * ============================================================================
- */
 
 interface DiagnosticButtonProps {
   projectId: number;
@@ -19,12 +9,13 @@ interface DiagnosticButtonProps {
 }
 
 export default function DiagnosticButton({ projectId, onClick }: DiagnosticButtonProps) {
+  const router = useRouter();
+
   function handleClick() {
     if (onClick) {
       onClick(projectId);
     } else {
-      // Placeholder informativo até a integração da tela da Issue #91
-      alert(`[Issue #91 - Em desenvolvimento por Taylan]: Abrir diagnóstico do projeto ID ${projectId}`);
+      router.push(`/dashboard/diagnostico/${projectId}`);
     }
   }
 

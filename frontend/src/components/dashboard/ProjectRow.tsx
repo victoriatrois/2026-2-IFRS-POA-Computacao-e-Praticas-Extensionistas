@@ -5,6 +5,15 @@ import StatusBadge, { type ProjectEvaluationStatus } from "./StatusBadge";
 import DiagnosticButton from "./DiagnosticButton";
 import styles from "./DashboardRefined.module.css";
 
+export interface DiagnosticStepData {
+  id: "pdf" | "video" | string;
+  title: string;
+  description: string;
+  status: ProjectEvaluationStatus;
+  actionLabel?: string;
+  actionUrl?: string | null;
+}
+
 export interface DashboardProjectItem {
   id: number;
   name: string;
@@ -13,7 +22,11 @@ export interface DashboardProjectItem {
   status: ProjectEvaluationStatus;
   participantName?: string | null;
   participantCpf?: string | null;
+  participantEmail?: string | null;
   institutionName?: string | null;
+  pdfUrl?: string | null;
+  videoUrl?: string | null;
+  diagnosticSteps?: DiagnosticStepData[];
 }
 
 interface ProjectRowProps {

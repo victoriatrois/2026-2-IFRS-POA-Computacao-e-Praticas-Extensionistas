@@ -1,15 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import AppHeader from "@/components/AppHeader";
 import DashboardMetrics from "@/components/dashboard/DashboardMetrics";
 import DashboardFilters, { type FilterStatus } from "@/components/dashboard/DashboardFilters";
 import ProjectTable from "@/components/dashboard/ProjectTable";
 import type { DashboardProjectItem } from "@/components/dashboard/ProjectRow";
+import { apiFetch } from "@/lib/auth";
 import { mockDashboardProjects } from "./mockData";
 import styles from "@/components/dashboard/DashboardRefined.module.css";
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
 interface BackendProjectResponse {
   id: number;
@@ -23,6 +23,7 @@ interface BackendProjectResponse {
 }
 
 export default function DashboardPage() {
+  const router = useRouter();
   const [apiProjects, setApiProjects] = useState<DashboardProjectItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [useDemoData, setUseDemoData] = useState(true);
@@ -32,7 +33,7 @@ export default function DashboardPage() {
   const loadProjectsFromApi = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/api/projects/dashboard`);
+      const response = await apiFetch("/api/projects/dashboard");
       if (!response.ok) {
         throw new Error(`Status ${response.status}`);
       }
@@ -147,8 +148,9 @@ export default function DashboardPage() {
         <ProjectTable
           projects={filteredProjects}
           onViewDiagnostic={(projectId) => {
-            // Pronto para conexão com a Issue #91 que Taylan está implementando
-            console.log(`[Issue #91 - Taylan] Ver diagnóstico clicado para o projeto ${projectId}`);
+            const isDemoActive = useDemoData || apiProjects.length === 0;
+            const query = isDemoActive ? "?demo=1" : "";
+            router.push(`/dashboard/diagnostico/${projectId}${query}`);
           }}
         />
       </main>
