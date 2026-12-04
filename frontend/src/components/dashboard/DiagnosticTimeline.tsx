@@ -2,6 +2,7 @@
 
 import type { DiagnosticStepData } from "./ProjectRow";
 import StatusBadge, { type ProjectEvaluationStatus } from "./StatusBadge";
+import { toSafeHttpUrl } from "@/lib/url";
 import styles from "./Diagnostic.module.css";
 
 interface DiagnosticTimelineProps {
@@ -133,6 +134,8 @@ export default function DiagnosticTimeline({ steps }: DiagnosticTimelineProps) {
               : styles.stepCard;
 
         const showActionArea = step.status !== "validated" && step.actionLabel;
+        const safeActionUrl = toSafeHttpUrl(step.actionUrl);
+        const hasRawActionUrl = Boolean(step.actionUrl?.trim());
 
         return (
           <li key={step.id} className={styles.timelineItem}>
@@ -153,9 +156,9 @@ export default function DiagnosticTimeline({ steps }: DiagnosticTimelineProps) {
 
                   {showActionArea && (
                     <div className={styles.stepActions}>
-                      {step.actionUrl ? (
+                      {safeActionUrl ? (
                         <a
-                          href={step.actionUrl}
+                          href={safeActionUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           className={`${styles.actionButton} ${
@@ -169,7 +172,10 @@ export default function DiagnosticTimeline({ steps }: DiagnosticTimelineProps) {
                         </a>
                       ) : (
                         <span className={styles.actionUnavailable}>
-                          {step.actionLabel}: link não informado na submissão
+                          {step.actionLabel}:{" "}
+                          {hasRawActionUrl
+                            ? "link inválido na submissão"
+                            : "link não informado na submissão"}
                         </span>
                       )}
                     </div>
