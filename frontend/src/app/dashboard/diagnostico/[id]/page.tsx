@@ -8,6 +8,7 @@ import DiagnosticView from "@/components/dashboard/DiagnosticView";
 import type { DashboardProjectItem, DiagnosticStepData } from "@/components/dashboard/ProjectRow";
 import type { ProjectEvaluationStatus } from "@/components/dashboard/StatusBadge";
 import { mockDashboardProjects } from "@/app/dashboard/mockData";
+import { mapProjectValidationStatus } from "@/app/dashboard/projectStatus";
 import { apiFetch } from "@/lib/auth";
 import styles from "@/components/dashboard/Diagnostic.module.css";
 
@@ -32,12 +33,7 @@ interface BackendProjectDetailDTO {
 }
 
 function mapApiProjectToDiagnostic(dto: BackendProjectDetailDTO): DashboardProjectItem {
-  let status: ProjectEvaluationStatus = "pending";
-  if (dto.validated) {
-    status = "validated";
-  } else if (dto.markedForReview) {
-    status = "rejected";
-  }
+  const status: ProjectEvaluationStatus = mapProjectValidationStatus(dto);
 
   let diagnosticSteps: DiagnosticStepData[] | undefined;
   const hasPerStepFields =
