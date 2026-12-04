@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { actions, getHomepageActionDetails, getHomepageActions, parseEdition, phaseMessages, sections } from "./edition.ts";
+import {
+  actions,
+  formatAutomaticAssignmentMessage,
+  getHomepageActionDetails,
+  getHomepageActions,
+  parseEdition,
+  phaseMessages,
+  sections,
+} from "./edition.ts";
 
 const noEdition = {
   phase: "BETWEEN_EVENTS",
@@ -12,6 +20,7 @@ const noEdition = {
   homeSections: ["EVENT_SETUP"],
   importantDates: { evaluationStartAt: null },
   counts: { pendingTriage: 0, unassignedProjects: 0, pendingEvaluations: 0 },
+  automaticAssignmentNotice: null,
 };
 
 test("accepts an empty edition and a completed previous edition", () => {
@@ -99,5 +108,47 @@ test("turns the failed-triage action into a retry of the existing event", () => 
   assert.equal(action.cta, "Reenviar trabalhos");
   assert.equal(action.href, "/importacao?retryTriage=true&eventName=Etapa+Regional+2026&evaluationStartAt=2026-09-10");
   assert.equal(getHomepageActionDetails("CREATE_NEXT_EVENT", noEdition), actions.CREATE_NEXT_EVENT);
+});
+
+test("accepts valid automaticAssignmentNotice and rejects malformed notices", () => {
+  const withNotice = {
+    ...noEdition,
+    phase: "EVALUATION",
+    eventStatus: "OPEN",
+    triageStatus: "COMPLETED",
+    eventName: "MNR 2026",
+    editionYear: 2026,
+    automaticAssignmentNotice: {
+      eventId: 42,
+      type: "PROJECTS_AUTO_ASSIGNED",
+      projectCount: 3,
+    },
+  };
+  assert.deepEqual(parseEdition(withNotice), withNotice);
+
+  const missingField = { ...noEdition };
+  delete missingField.automaticAssignmentNotice;
+
+  for (const invalid of [
+    missingField,
+    { ...noEdition, automaticAssignmentNotice: "PROJECTS_AUTO_ASSIGNED" },
+    { ...noEdition, automaticAssignmentNotice: { eventId: 0, type: "PROJECTS_AUTO_ASSIGNED", projectCount: 3 } },
+    { ...noEdition, automaticAssignmentNotice: { eventId: 42, type: "UNKNOWN_NOTICE", projectCount: 3 } },
+    { ...noEdition, automaticAssignmentNotice: { eventId: 42, type: "PROJECTS_AUTO_ASSIGNED", projectCount: 0 } },
+    { ...noEdition, automaticAssignmentNotice: { eventId: 42, type: "PROJECTS_AUTO_ASSIGNED", projectCount: -2 } },
+  ]) {
+    assert.throws(() => parseEdition(invalid), /dados inválidos/);
+  }
+});
+
+test("formats singular and plural messages for automaticAssignmentNotice", () => {
+  assert.match(
+    formatAutomaticAssignmentMessage({ eventId: 1, type: "PROJECTS_AUTO_ASSIGNED", projectCount: 1 }),
+    /^1 trabalho sem avaliador foi distribuído automaticamente/,
+  );
+  assert.match(
+    formatAutomaticAssignmentMessage({ eventId: 1, type: "PROJECTS_AUTO_ASSIGNED", projectCount: 4 }),
+    /^4 trabalhos sem avaliador foram distribuídos automaticamente/,
+  );
 });
 
