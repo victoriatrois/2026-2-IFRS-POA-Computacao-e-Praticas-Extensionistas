@@ -46,6 +46,7 @@ export const actions = {
     description: "Revise os trabalhos sinalizados na triagem.",
     cta: "Revisar trabalhos",
     icon: "clipboard",
+    href: "/dashboard",
   },
   ASSIGN_EVALUATORS_TO_PROJECT: {
     title: "Distribuir trabalhos",

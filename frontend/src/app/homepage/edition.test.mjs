@@ -101,3 +101,18 @@ test("turns the failed-triage action into a retry of the existing event", () => 
   assert.equal(getHomepageActionDetails("CREATE_NEXT_EVENT", noEdition), actions.CREATE_NEXT_EVENT);
 });
 
+test("connects REVIEW_TRIAGE action to /dashboard in TRIAGE and EVALUATION phases", () => {
+  for (const phase of ["TRIAGE", "EVALUATION"]) {
+    const edition = {
+      ...noEdition,
+      phase,
+      eventName: "Etapa Regional 2026",
+      counts: { ...noEdition.counts, pendingTriage: 2 },
+    };
+    assert.ok(getHomepageActions(edition).includes("REVIEW_TRIAGE"));
+    const details = getHomepageActionDetails("REVIEW_TRIAGE", edition);
+    assert.equal(details.cta, "Revisar trabalhos");
+    assert.equal(details.href, "/dashboard");
+  }
+});
+
