@@ -1,6 +1,6 @@
-
 package ifrs.edu.avaliacao_mnr.dto;
 
+import ifrs.edu.avaliacao_mnr.enums.ValidationStatus;
 import ifrs.edu.avaliacao_mnr.model.Project;
 import java.time.OffsetDateTime;
 
@@ -12,10 +12,14 @@ public record ProjectDashboardDTO(
         String institutionName,
         boolean markedForReview,
         boolean validated,
+        ValidationStatus validationStatus,
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt
 ) {
     public static ProjectDashboardDTO fromEntity(Project project) {
+        ValidationStatus status = project.getValidationStatus() != null
+                ? project.getValidationStatus()
+                : (project.isValidated() ? ValidationStatus.VALIDATED : ValidationStatus.PENDING);
         return new ProjectDashboardDTO(
                 project.getId(),
                 project.getName(),
@@ -24,6 +28,7 @@ public record ProjectDashboardDTO(
                 project.getInstitutionName(),
                 project.isMarkedForReview(),
                 project.isValidated(),
+                status,
                 project.getCreatedAt(),
                 project.getUpdatedAt()
         );

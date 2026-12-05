@@ -3,6 +3,7 @@ package ifrs.edu.avaliacao_mnr.service;
 import ifrs.edu.avaliacao_mnr.dto.ProjectImportDTO;
 import ifrs.edu.avaliacao_mnr.dto.ProjectImportResponseDTO;
 import ifrs.edu.avaliacao_mnr.enums.EventStatus;
+import ifrs.edu.avaliacao_mnr.enums.ValidationStatus;
 import ifrs.edu.avaliacao_mnr.model.Event;
 import ifrs.edu.avaliacao_mnr.model.Project;
 import ifrs.edu.avaliacao_mnr.repository.EventRepository;
@@ -113,7 +114,10 @@ class ProjectImportServiceTest {
 
         ProjectImportDTO dto = new ProjectImportDTO(
                 "Robô Seguidor", "http://pdf", "n2", "http://youtube", "Aluno 2",
-                "98765432100", "aluno2@email.com", "Escola Y", true, false
+                "98765432100", "aluno2@email.com", "Escola Y", true, false,
+                ValidationStatus.REJECTED,
+                ValidationStatus.VALIDATED, "PDF dentro do limite.",
+                ValidationStatus.REJECTED, "Vídeo fora do limite de 3 a 5 minutos."
         );
         when(csvParserService.parseCsv(file)).thenReturn(List.of(dto));
 
@@ -138,6 +142,11 @@ class ProjectImportServiceTest {
         assertEquals(1, response.projects().size());
         assertTrue(response.projects().get(0).markedForReview());
         assertFalse(response.projects().get(0).validated());
+        assertEquals(ValidationStatus.REJECTED, response.projects().get(0).validationStatus());
+        assertEquals(ValidationStatus.VALIDATED, response.projects().get(0).pdfValidationStatus());
+        assertEquals("PDF dentro do limite.", response.projects().get(0).pdfValidationMessage());
+        assertEquals(ValidationStatus.REJECTED, response.projects().get(0).videoValidationStatus());
+        assertEquals("Vídeo fora do limite de 3 a 5 minutos.", response.projects().get(0).videoValidationMessage());
     }
 
     @Test
