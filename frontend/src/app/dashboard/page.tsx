@@ -9,6 +9,7 @@ import ProjectTable from "@/components/dashboard/ProjectTable";
 import type { DashboardProjectItem } from "@/components/dashboard/ProjectRow";
 import { apiFetch } from "@/lib/auth";
 import { mockDashboardProjects } from "./mockData";
+import { mapProjectValidationStatus, type ProjectValidationStatus } from "./projectStatus";
 import styles from "@/components/dashboard/DashboardRefined.module.css";
 
 interface BackendProjectResponse {
@@ -20,6 +21,10 @@ interface BackendProjectResponse {
   institutionName?: string | null;
   markedForReview?: boolean;
   validated?: boolean;
+  pdfValid?: boolean | null;
+  videoValid?: boolean | null;
+  pdfValidationStatus?: ProjectValidationStatus | null;
+  videoValidationStatus?: ProjectValidationStatus | null;
 }
 
 export default function DashboardPage() {
@@ -40,12 +45,7 @@ export default function DashboardPage() {
       const data: BackendProjectResponse[] = await response.json();
       if (Array.isArray(data) && data.length > 0) {
         const mapped: DashboardProjectItem[] = data.map((item) => {
-          let status: "validated" | "pending" | "rejected" = "pending";
-          if (item.validated) {
-            status = "validated";
-          } else if (item.markedForReview) {
-            status = "rejected";
-          }
+          const status = mapProjectValidationStatus(item);
           return {
             id: item.id,
             name: item.name || "Projeto sem título",
