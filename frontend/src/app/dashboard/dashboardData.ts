@@ -1,15 +1,5 @@
-export function resolveDashboardProjects<T>(
-  apiProjects: readonly T[],
-  demoProjects: readonly T[],
-  useDemoData: boolean,
-): readonly T[] {
-  return useDemoData ? demoProjects : apiProjects;
-}
-
-export function buildDiagnosticPath(projectId: number, useDemoData: boolean): string {
-  return useDemoData
-    ? `/dashboard/diagnostico/${projectId}?demo=1`
-    : `/dashboard/diagnostico/${projectId}`;
+export function buildDiagnosticPath(projectId: number): string {
+  return `/dashboard/diagnostico/${projectId}`;
 }
 
 export function formatDashboardLoadError(status?: number): string {
@@ -28,21 +18,21 @@ export function formatDashboardLoadError(status?: number): string {
 export interface DashboardEmptyStateParams {
   loading: boolean;
   error: string | null;
-  totalActiveProjects: number;
+  totalProjects: number;
 }
 
 export function getDashboardEmptyMessage({
   loading,
   error,
-  totalActiveProjects,
+  totalProjects,
 }: DashboardEmptyStateParams): string {
-  if (loading && totalActiveProjects === 0) {
+  if (loading && totalProjects === 0) {
     return "Carregando projetos da pré-avaliação automática…";
   }
-  if (error && totalActiveProjects === 0) {
+  if (error && totalProjects === 0) {
     return "Não foi possível carregar os projetos no momento.";
   }
-  if (totalActiveProjects === 0) {
+  if (totalProjects === 0) {
     return "Nenhum projeto encontrado na pré-avaliação automática. Importe uma planilha para iniciar.";
   }
   return "Nenhum projeto encontrado para o filtro e busca aplicados.";

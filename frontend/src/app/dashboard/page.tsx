@@ -12,9 +12,7 @@ import {
   buildDiagnosticPath,
   formatDashboardLoadError,
   getDashboardEmptyMessage,
-  resolveDashboardProjects,
 } from "./dashboardData";
-import { mockDashboardProjects } from "./mockData";
 import styles from "@/components/dashboard/DashboardRefined.module.css";
 
 interface BackendProjectResponse {
@@ -30,10 +28,9 @@ interface BackendProjectResponse {
 
 export default function DashboardPage() {
   const router = useRouter();
-  const [apiProjects, setApiProjects] = useState<DashboardProjectItem[]>([]);
+  const [projects, setProjects] = useState<DashboardProjectItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [useDemoData, setUseDemoData] = useState(false);
   const [filter, setFilter] = useState<FilterStatus>("all");
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -69,7 +66,7 @@ export default function DashboardPage() {
           institutionName: item.institutionName,
         };
       });
-      setApiProjects(mapped);
+      setProjects(mapped);
     } catch {
       setError(formatDashboardLoadError());
     } finally {
@@ -81,28 +78,23 @@ export default function DashboardPage() {
     void loadProjectsFromApi();
   }, [loadProjectsFromApi]);
 
-  const activeProjects = useMemo(
-    () => resolveDashboardProjects(apiProjects, mockDashboardProjects, useDemoData),
-    [apiProjects, useDemoData],
-  );
-
   const counts = useMemo(() => {
-    const total = activeProjects.length;
-    const validated = activeProjects.filter((p) => p.status === "validated").length;
-    const pending = activeProjects.filter((p) => p.status === "pending").length;
-    const rejected = activeProjects.filter((p) => p.status === "rejected").length;
+    const total = projects.length;
+    const validated = projects.filter((p) => p.status === "validated").length;
+    const pending = projects.filter((p) => p.status === "pending").length;
+    const rejected = projects.filter((p) => p.status === "rejected").length;
     return { total, validated, pending, rejected };
-  }, [activeProjects]);
+  }, [projects]);
 
   const filteredProjects = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
-    return activeProjects.filter((project) => {
+    return projects.filter((project) => {
       const matchesFilter = filter === "all" || project.status === filter;
       const searchable = `${project.name} ${project.subtitle || ""} ${project.level || ""} ${project.participantName || ""} ${project.participantCpf || ""}`.toLowerCase();
       const matchesSearch = !term || searchable.includes(term);
       return matchesFilter && matchesSearch;
     });
-  }, [activeProjects, filter, searchTerm]);
+  }, [projects, filter, searchTerm]);
 
   return (
     <div className={styles.dashboardPage}>
@@ -121,14 +113,6 @@ export default function DashboardPage() {
             <div className={styles.headerActions}>
               <button
                 type="button"
-                className={styles.toggleDemoButton}
-                onClick={() => setUseDemoData((prev) => !prev)}
-              >
-                {useDemoData ? "Visualizar dados da API" : "Visualizar dados do Penpot (Demo)"}
-              </button>
-
-              <button
-                type="button"
                 className={styles.refreshButton}
                 onClick={() => void loadProjectsFromApi()}
                 disabled={loading}
@@ -139,7 +123,7 @@ export default function DashboardPage() {
           </div>
         </header>
 
-        {!useDemoData && error && (
+        {error && (
           <div role="alert" className={styles.errorBanner}>
             <p className={styles.errorBannerText}>{error}</p>
             <button
@@ -171,12 +155,12 @@ export default function DashboardPage() {
         <ProjectTable
           projects={filteredProjects}
           emptyMessage={getDashboardEmptyMessage({
-            loading: !useDemoData && loading,
-            error: !useDemoData ? error : null,
-            totalActiveProjects: activeProjects.length,
+            loading,
+            error,
+            totalProjects: projects.length,
           })}
           onViewDiagnostic={(projectId) => {
-            router.push(buildDiagnosticPath(projectId, useDemoData));
+            router.push(buildDiagnosticPath(projectId));
           }}
         />
       </main>
