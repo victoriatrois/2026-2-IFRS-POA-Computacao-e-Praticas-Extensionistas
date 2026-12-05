@@ -8,6 +8,12 @@ import DashboardFilters, { type FilterStatus } from "@/components/dashboard/Dash
 import ProjectTable from "@/components/dashboard/ProjectTable";
 import type { DashboardProjectItem } from "@/components/dashboard/ProjectRow";
 import { apiFetch } from "@/lib/auth";
+import {
+  buildDiagnosticPath,
+  formatDashboardLoadError,
+  getDashboardEmptyMessage,
+  resolveDashboardProjects,
+} from "./dashboardData";
 import { mockDashboardProjects } from "./mockData";
 import styles from "@/components/dashboard/DashboardRefined.module.css";
 
@@ -25,42 +31,47 @@ interface BackendProjectResponse {
 export default function DashboardPage() {
   const router = useRouter();
   const [apiProjects, setApiProjects] = useState<DashboardProjectItem[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [useDemoData, setUseDemoData] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [useDemoData, setUseDemoData] = useState(false);
   const [filter, setFilter] = useState<FilterStatus>("all");
   const [searchTerm, setSearchTerm] = useState("");
 
   const loadProjectsFromApi = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const response = await apiFetch("/api/projects/dashboard");
       if (!response.ok) {
-        throw new Error(`Status ${response.status}`);
+        setError(formatDashboardLoadError(response.status));
+        return;
       }
-      const data: BackendProjectResponse[] = await response.json();
-      if (Array.isArray(data) && data.length > 0) {
-        const mapped: DashboardProjectItem[] = data.map((item) => {
-          let status: "validated" | "pending" | "rejected" = "pending";
-          if (item.validated) {
-            status = "validated";
-          } else if (item.markedForReview) {
-            status = "rejected";
-          }
-          return {
-            id: item.id,
-            name: item.name || "Projeto sem título",
-            level: item.level || "N1",
-            subtitle: item.institutionName || null,
-            status,
-            participantName: item.participantName,
-            participantCpf: item.participantCpf,
-            institutionName: item.institutionName,
-          };
-        });
-        setApiProjects(mapped);
+      const data: unknown = await response.json();
+      if (!Array.isArray(data)) {
+        setError("O servidor retornou uma resposta inválida para a lista de projetos.");
+        return;
       }
+      const mapped: DashboardProjectItem[] = (data as BackendProjectResponse[]).map((item) => {
+        let status: "validated" | "pending" | "rejected" = "pending";
+        if (item.validated) {
+          status = "validated";
+        } else if (item.markedForReview) {
+          status = "rejected";
+        }
+        return {
+          id: item.id,
+          name: item.name || "Projeto sem título",
+          level: item.level || "N1",
+          subtitle: item.institutionName || null,
+          status,
+          participantName: item.participantName,
+          participantCpf: item.participantCpf,
+          institutionName: item.institutionName,
+        };
+      });
+      setApiProjects(mapped);
     } catch {
-      // Falha silenciosa: usa os dados mockados como fallback confiável
+      setError(formatDashboardLoadError());
     } finally {
       setLoading(false);
     }
@@ -70,12 +81,10 @@ export default function DashboardPage() {
     void loadProjectsFromApi();
   }, [loadProjectsFromApi]);
 
-  const activeProjects = useMemo(() => {
-    if (useDemoData || apiProjects.length === 0) {
-      return mockDashboardProjects;
-    }
-    return apiProjects;
-  }, [useDemoData, apiProjects]);
+  const activeProjects = useMemo(
+    () => resolveDashboardProjects(apiProjects, mockDashboardProjects, useDemoData),
+    [apiProjects, useDemoData],
+  );
 
   const counts = useMemo(() => {
     const total = activeProjects.length;
@@ -130,6 +139,20 @@ export default function DashboardPage() {
           </div>
         </header>
 
+        {!useDemoData && error && (
+          <div role="alert" className={styles.errorBanner}>
+            <p className={styles.errorBannerText}>{error}</p>
+            <button
+              type="button"
+              className={styles.retryButton}
+              onClick={() => void loadProjectsFromApi()}
+              disabled={loading}
+            >
+              {loading ? "Tentando…" : "Tentar novamente"}
+            </button>
+          </div>
+        )}
+
         <DashboardMetrics
           totalProcessed={counts.total}
           totalValidated={counts.validated}
@@ -147,10 +170,13 @@ export default function DashboardPage() {
 
         <ProjectTable
           projects={filteredProjects}
+          emptyMessage={getDashboardEmptyMessage({
+            loading: !useDemoData && loading,
+            error: !useDemoData ? error : null,
+            totalActiveProjects: activeProjects.length,
+          })}
           onViewDiagnostic={(projectId) => {
-            const isDemoActive = useDemoData || apiProjects.length === 0;
-            const query = isDemoActive ? "?demo=1" : "";
-            router.push(`/dashboard/diagnostico/${projectId}${query}`);
+            router.push(buildDiagnosticPath(projectId, useDemoData));
           }}
         />
       </main>

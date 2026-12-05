@@ -444,6 +444,50 @@
   font-size: 14px;
 }
 
+/* API error banner */
+.errorBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: 8px;
+  border: 1px solid #fecdd3;
+  background-color: #fff1f2;
+  color: #b91c1c;
+  font-size: 14px;
+}
+
+.errorBannerText {
+  margin: 0;
+  font-weight: 500;
+}
+
+.retryButton {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #b91c1c;
+  background-color: #ffffff;
+  border: 1px solid #fda4af;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.retryButton:hover {
+  background-color: #ffe4e6;
+  border-color: #fb7185;
+}
+
+.retryButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 /* Responsive adjustments */
 @media (max-width: 1024px) {
   .metricsGrid {
