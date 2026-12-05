@@ -6,7 +6,7 @@ import AppHeader from "@/components/AppHeader";
 import DashboardMetrics from "@/components/dashboard/DashboardMetrics";
 import DashboardFilters, { type FilterStatus } from "@/components/dashboard/DashboardFilters";
 import ProjectTable from "@/components/dashboard/ProjectTable";
-import type { DashboardProjectItem } from "@/components/dashboard/ProjectRow";
+import { normalizeValidationStatus, type DashboardProjectItem } from "@/components/dashboard/ProjectRow";
 import { apiFetch } from "@/lib/auth";
 import { mockDashboardProjects } from "./mockData";
 import styles from "@/components/dashboard/DashboardRefined.module.css";
@@ -20,6 +20,7 @@ interface BackendProjectResponse {
   institutionName?: string | null;
   markedForReview?: boolean;
   validated?: boolean;
+  validationStatus?: string | null;
 }
 
 export default function DashboardPage() {
@@ -39,24 +40,20 @@ export default function DashboardPage() {
       }
       const data: BackendProjectResponse[] = await response.json();
       if (Array.isArray(data) && data.length > 0) {
-        const mapped: DashboardProjectItem[] = data.map((item) => {
-          let status: "validated" | "pending" | "rejected" = "pending";
-          if (item.validated) {
-            status = "validated";
-          } else if (item.markedForReview) {
-            status = "rejected";
-          }
-          return {
-            id: item.id,
-            name: item.name || "Projeto sem título",
-            level: item.level || "N1",
-            subtitle: item.institutionName || null,
-            status,
-            participantName: item.participantName,
-            participantCpf: item.participantCpf,
-            institutionName: item.institutionName,
-          };
-        });
+        const mapped: DashboardProjectItem[] = data.map((item) => ({
+          id: item.id,
+          name: item.name || "Projeto sem título",
+          level: item.level || "N1",
+          subtitle: item.institutionName || null,
+          status: normalizeValidationStatus(
+            item.validationStatus,
+            item.validated,
+            item.markedForReview,
+          ),
+          participantName: item.participantName,
+          participantCpf: item.participantCpf,
+          institutionName: item.institutionName,
+        }));
         setApiProjects(mapped);
       }
     } catch {
