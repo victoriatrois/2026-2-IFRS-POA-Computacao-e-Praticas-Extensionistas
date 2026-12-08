@@ -40,13 +40,19 @@ This option spins up both the PostgreSQL database and the Spring Boot backend in
    docker compose up --build -d
    ```
    The frontend image defaults to the public API at `https://mnr.poa.ifrs.edu.br`.
-   To use the local backend instead, build with
-   `NEXT_PUBLIC_API_URL=http://localhost:8080 docker compose up --build -d`.
+   To use the local backend instead, set `NEXT_PUBLIC_API_URL=http://localhost:8080` in your local `.env` file (recommended; already included in `.env.example` and compatible with Linux, macOS, and Windows PowerShell), or pass it for a single build:
+   - **Linux / macOS:**
+     ```bash
+     NEXT_PUBLIC_API_URL=http://localhost:8080 docker compose up --build -d
+     ```
+   - **Windows PowerShell:**
+     ```powershell
+     $env:NEXT_PUBLIC_API_URL="http://localhost:8080"; docker compose up --build -d
+     ```
    The URL is embedded at build time; rebuild the frontend after changing it.
 
    A imagem do frontend usa por padrão a API pública em `https://mnr.poa.ifrs.edu.br`.
-   Para usar o backend local, execute
-   `NEXT_PUBLIC_API_URL=http://localhost:8080 docker compose up --build -d`.
+   Para usar o backend local, defina `NEXT_PUBLIC_API_URL=http://localhost:8080` no seu arquivo `.env` local (recomendado; já incluído em `.env.example` e compatível com Linux, macOS e Windows PowerShell), ou passe a variável no comando de build acima.
    A URL é incorporada durante o build; reconstrua o frontend após alterá-la.
 
 3. **Follow the backend application logs:**
@@ -143,7 +149,7 @@ Database settings are configured in `backend/avaliacao-mnr/src/main/resources/ap
 | `SPRING_DATASOURCE_PASSWORD` | `postgres` | Database password |
 | `SPRING_PROFILES_ACTIVE` | — | Set to `dev` only for local development without authentication |
 | `PORT` | `8080` | HTTP server port |
-| `NEXT_PUBLIC_API_URL` | `https://mnr.poa.ifrs.edu.br` (Docker build) | Browser-facing API origin, embedded in the frontend at build time |
+| `NEXT_PUBLIC_API_URL` | `https://mnr.poa.ifrs.edu.br` (Docker build) | Browser-facing API origin, embedded in the frontend at build time (set to `http://localhost:8080` in `.env` for local Docker development) |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000,https://mnr.poa.ifrs.edu.br,http://mnr.poa.ifrs.edu.br` | Comma-separated browser origins permitted by the backend; replaces the default list |
 | `JWT_SECRET` | None (required) | HMAC signing secret; required unless the `local` profile is active, which supplies a development-only fallback. Always set a unique random value of at least 32 bytes outside local development |
 | `JWT_ACCESS_TTL` | `PT15M` | Access token lifetime as an ISO-8601 duration |
@@ -159,12 +165,14 @@ Database settings are configured in `backend/avaliacao-mnr/src/main/resources/ap
 
 `CORS_ALLOWED_ORIGINS` replaces the entire list, so include every origin that
 should be allowed. The public domain must proxy `/auth`, `/api`, and `/users` to
-the backend and other requests to the frontend. HTTP and HTTPS are different
-origins; use HTTPS for the public site.
+the backend (and `/videos` if the backend video-validation endpoint is exposed)
+and other requests to the frontend. HTTP and HTTPS are different origins; use
+HTTPS for the public site.
 
 `CORS_ALLOWED_ORIGINS` substitui a lista inteira; inclua todas as origens que
 devem ser permitidas. O domínio público deve encaminhar `/auth`, `/api` e
-`/users` ao backend e as demais requisições ao frontend. HTTP e HTTPS são
+`/users` ao backend (além de `/videos`, caso o endpoint de validação de vídeo do
+backend seja exposto) e as demais requisições ao frontend. HTTP e HTTPS são
 origens diferentes; use HTTPS no site público.
 
 ### Local Authentication Setup
