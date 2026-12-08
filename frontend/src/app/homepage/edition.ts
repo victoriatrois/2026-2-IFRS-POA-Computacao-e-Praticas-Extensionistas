@@ -100,6 +100,12 @@ const triageLabels = {
   FAILED: "Falhou",
 } as const;
 
+export interface AutomaticAssignmentNotice {
+  eventId: number;
+  type: "PROJECTS_AUTO_ASSIGNED";
+  projectCount: number;
+}
+
 export interface Edition {
   phase: EditionPhase;
   eventStatus: "DRAFT" | "OPEN" | "CLOSED" | null;
@@ -110,6 +116,7 @@ export interface Edition {
   homeSections: (keyof typeof sections)[];
   importantDates: { evaluationStartAt: string | null };
   counts: { pendingTriage: number; unassignedProjects: number; pendingEvaluations: number };
+  automaticAssignmentNotice: AutomaticAssignmentNotice | null;
 }
 
 type ActionId = keyof typeof actions;
@@ -169,6 +176,29 @@ function isCount(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 
+function isPositiveInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+}
+
+function parseAutomaticAssignmentNotice(value: unknown): AutomaticAssignmentNotice | null {
+  if (value === null) {
+    return null;
+  }
+  if (
+    !isRecord(value)
+    || !isPositiveInteger(value.eventId)
+    || value.type !== "PROJECTS_AUTO_ASSIGNED"
+    || !isPositiveInteger(value.projectCount)
+  ) {
+    throw new Error("O servidor retornou dados inválidos da edição.");
+  }
+  return {
+    eventId: value.eventId,
+    type: value.type,
+    projectCount: value.projectCount,
+  };
+}
+
 export function parseEdition(value: unknown): Edition {
   if (!isRecord(value) || !hasKey(phaseMessages, value.phase)
       || !(value.eventStatus === null || value.eventStatus === "DRAFT" || value.eventStatus === "OPEN" || value.eventStatus === "CLOSED")
@@ -185,6 +215,7 @@ export function parseEdition(value: unknown): Edition {
       || !isCount(value.counts.unassignedProjects) || !isCount(value.counts.pendingEvaluations)) {
     throw new Error("O servidor retornou dados inválidos da edição.");
   }
+  const automaticAssignmentNotice = parseAutomaticAssignmentNotice(value.automaticAssignmentNotice);
   return {
     phase: value.phase,
     eventStatus: value.eventStatus,
@@ -199,7 +230,25 @@ export function parseEdition(value: unknown): Edition {
       unassignedProjects: value.counts.unassignedProjects,
       pendingEvaluations: value.counts.pendingEvaluations,
     },
+    automaticAssignmentNotice,
   };
+}
+
+export function formatAutomaticAssignmentMessage(notice: AutomaticAssignmentNotice): string {
+  if (notice.projectCount === 1) {
+    return "1 trabalho sem avaliador foi distribuído automaticamente entre as administradoras ativas no início das avaliações.";
+  }
+  return `${notice.projectCount} trabalhos sem avaliador foram distribuídos automaticamente entre as administradoras ativas no início das avaliações.`;
+}
+
+export function getDismissNoticeErrorMessage(status: number): string {
+  if (status === 403) {
+    return "Apenas administradoras podem dispensar este aviso.";
+  }
+  if (status === 404) {
+    return "O evento ou aviso de distribuição automática não foi encontrado (HTTP 404). Atualize a página e tente novamente.";
+  }
+  return `Não foi possível dispensar o aviso (HTTP ${status}). Tente novamente.`;
 }
 
 export function getTriageLabel(status: NonNullable<Edition["triageStatus"]>): string {

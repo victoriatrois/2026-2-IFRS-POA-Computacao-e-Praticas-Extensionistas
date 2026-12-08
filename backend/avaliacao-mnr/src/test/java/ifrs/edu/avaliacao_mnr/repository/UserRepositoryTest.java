@@ -68,6 +68,14 @@ class UserRepositoryTest {
     }
 
     @Test
+    void existsByRoleReflectsPersistedUsers() {
+        userRepository.save(newUser("Bia", "bia@example.com", "00000000001", Role.ADMIN));
+
+        assertTrue(userRepository.existsByRole(Role.ADMIN));
+        assertFalse(userRepository.existsByRole(Role.EVALUATOR));
+    }
+
+    @Test
     void emailMustBeUnique() {
         userRepository.save(newUser("Ana", "ana@example.com", "00000000001", Role.ADMIN));
 
