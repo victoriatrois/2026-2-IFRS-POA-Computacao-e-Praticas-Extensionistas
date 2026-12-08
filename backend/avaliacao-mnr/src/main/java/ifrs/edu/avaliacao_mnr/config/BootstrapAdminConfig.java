@@ -32,7 +32,7 @@ public class BootstrapAdminConfig {
                     || !StringUtils.hasText(cpf) || password.length() < 12) {
                 throw new IllegalStateException("Bootstrap admin requires name, surname, email, cpf, and a password of at least 12 characters");
             }
-            if (userRepository.findByEmailIgnoreCase(email.trim()).isPresent()) {
+            if (userRepository.existsByRole(Role.ADMIN)) {
                 return;
             }
             User admin = new User();

@@ -6,9 +6,14 @@ import styles from "./DashboardRefined.module.css";
 interface ProjectTableProps {
   projects: DashboardProjectItem[];
   onViewDiagnostic?: (projectId: number) => void;
+  emptyMessage?: string;
 }
 
-export default function ProjectTable({ projects, onViewDiagnostic }: ProjectTableProps) {
+export default function ProjectTable({
+  projects,
+  onViewDiagnostic,
+  emptyMessage = "Nenhum projeto encontrado para o filtro e busca aplicados.",
+}: ProjectTableProps) {
   return (
     <div className={styles.tableCard}>
       <div className={styles.tableContainer}>
@@ -34,7 +39,7 @@ export default function ProjectTable({ projects, onViewDiagnostic }: ProjectTabl
 
         {projects.length === 0 && (
           <div className={styles.emptyProjectsMessage}>
-            Nenhum projeto encontrado para o filtro e busca aplicados.
+            {emptyMessage}
           </div>
         )}
       </div>
