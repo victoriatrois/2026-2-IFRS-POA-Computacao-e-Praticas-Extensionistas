@@ -13,6 +13,7 @@ import {
   formatDashboardLoadError,
   getDashboardEmptyMessage,
 } from "./dashboardData";
+import { mapProjectValidationStatus, type ApiValidationStatus } from "./projectStatus";
 import styles from "@/components/dashboard/DashboardRefined.module.css";
 
 interface BackendProjectResponse {
@@ -25,6 +26,10 @@ interface BackendProjectResponse {
   markedForReview?: boolean;
   validated?: boolean;
   validationStatus?: string | null;
+  pdfValid?: boolean | null;
+  videoValid?: boolean | null;
+  pdfValidationStatus?: ApiValidationStatus | null;
+  videoValidationStatus?: ApiValidationStatus | null;
 }
 
 export default function DashboardPage() {
@@ -49,20 +54,21 @@ export default function DashboardPage() {
         setError("O servidor retornou uma resposta inválida para a lista de projetos.");
         return;
       }
-      const mapped: DashboardProjectItem[] = (data as BackendProjectResponse[]).map((item) => ({
-        id: item.id,
-        name: item.name || "Projeto sem título",
-        level: item.level || "N1",
-        subtitle: item.institutionName || null,
-        status: normalizeValidationStatus(
-          item.validationStatus,
-          item.validated,
-          item.markedForReview,
-        ),
-        participantName: item.participantName,
-        participantCpf: item.participantCpf,
-        institutionName: item.institutionName,
-      }));
+      const mapped: DashboardProjectItem[] = (data as BackendProjectResponse[]).map((item) => {
+        const status = item.validationStatus?.trim()
+          ? normalizeValidationStatus(item.validationStatus)
+          : mapProjectValidationStatus(item);
+        return {
+          id: item.id,
+          name: item.name || "Projeto sem título",
+          level: item.level || "N1",
+          subtitle: item.institutionName || null,
+          status,
+          participantName: item.participantName,
+          participantCpf: item.participantCpf,
+          institutionName: item.institutionName,
+        };
+      });
       setProjects(mapped);
     } catch {
       setError(formatDashboardLoadError());
