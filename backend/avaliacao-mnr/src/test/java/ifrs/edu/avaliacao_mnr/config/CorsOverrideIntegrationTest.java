@@ -12,7 +12,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "CORS_ALLOWED_ORIGINS=https://first.example, https://second.example")
+@SpringBootTest(properties = "CORS_ALLOWED_ORIGINS=https://first.example, ,  https://second.example ,")
 @AutoConfigureMockMvc
 @ActiveProfiles({"test", "local"})
 class CorsOverrideIntegrationTest {

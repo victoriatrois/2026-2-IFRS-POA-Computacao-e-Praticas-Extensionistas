@@ -6,13 +6,22 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import java.util.Arrays;
+
 @Configuration
 public class CorsConfig implements WebMvcConfigurer {
 
     private final String[] allowedOrigins;
 
     public CorsConfig(@Value("${app.cors.allowed-origins}") String allowedOrigins) {
-        this.allowedOrigins = StringUtils.trimArrayElements(StringUtils.commaDelimitedListToStringArray(allowedOrigins));
+        this.allowedOrigins = parseAllowedOrigins(allowedOrigins);
+    }
+
+    static String[] parseAllowedOrigins(String rawAllowedOrigins) {
+        return Arrays.stream(StringUtils.commaDelimitedListToStringArray(rawAllowedOrigins))
+                .map(String::trim)
+                .filter(StringUtils::hasText)
+                .toArray(String[]::new);
     }
 
     @Override
