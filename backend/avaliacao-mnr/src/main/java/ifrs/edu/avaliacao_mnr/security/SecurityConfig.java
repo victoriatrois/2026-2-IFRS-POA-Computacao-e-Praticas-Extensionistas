@@ -4,6 +4,7 @@ import ifrs.edu.avaliacao_mnr.enums.AuditEventType;
 import ifrs.edu.avaliacao_mnr.enums.Permission;
 import ifrs.edu.avaliacao_mnr.security.AuthenticatedUser;
 import ifrs.edu.avaliacao_mnr.service.AuditEventService;
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -66,6 +67,7 @@ public class SecurityConfig {
                         }))
                 .authorizeHttpRequests(authorize -> {
                     authorize
+                            .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                             .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**",
                                     "/v3/api-docs.yaml", "/webjars/**")
                             .permitAll()
