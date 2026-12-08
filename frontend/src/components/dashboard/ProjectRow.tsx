@@ -5,22 +5,6 @@ import StatusBadge, { type ProjectEvaluationStatus } from "./StatusBadge";
 import DiagnosticButton from "./DiagnosticButton";
 import styles from "./DashboardRefined.module.css";
 
-export type BackendValidationStatus = "VALIDATED" | "PENDING" | "REJECTED" | ProjectEvaluationStatus;
-
-export function normalizeValidationStatus(
-  validationStatus?: string | null,
-  validated?: boolean,
-  markedForReview?: boolean,
-): ProjectEvaluationStatus {
-  const normalized = validationStatus?.trim().toUpperCase();
-  if (normalized === "VALIDATED") return "validated";
-  if (normalized === "REJECTED") return "rejected";
-  if (normalized === "PENDING") return "pending";
-  if (validated) return "validated";
-  if (markedForReview) return "pending";
-  return "pending";
-}
-
 export interface DiagnosticStepData {
   id: "pdf" | "video" | string;
   title: string;

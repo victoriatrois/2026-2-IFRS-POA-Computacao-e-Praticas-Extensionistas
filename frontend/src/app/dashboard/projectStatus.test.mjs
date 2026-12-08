@@ -103,3 +103,73 @@ test("resolveStepValidationStatus prefers normalized enum status and falls back 
   assert.equal(resolveStepValidationStatus(undefined, true), "validated");
   assert.equal(resolveStepValidationStatus("INVALID", null), null);
 });
+
+test("prioritizes explicit overall validationStatus from /api/projects/dashboard and /api/projects/{id}", () => {
+  assert.equal(
+    mapProjectValidationStatus({
+      validationStatus: "VALIDATED",
+      validated: false,
+      markedForReview: true,
+    }),
+    "validated",
+  );
+  assert.equal(
+    mapProjectValidationStatus({
+      validationStatus: "REJECTED",
+      validated: false,
+      markedForReview: true,
+    }),
+    "rejected",
+  );
+  assert.equal(
+    mapProjectValidationStatus({
+      validationStatus: "PENDING",
+      validated: false,
+      markedForReview: true,
+    }),
+    "pending",
+  );
+  assert.equal(
+    mapProjectValidationStatus({
+      validationStatus: " rejected ",
+      validated: true,
+      markedForReview: false,
+    }),
+    "rejected",
+  );
+});
+
+test("falls back cleanly to validated and per-step fields when validationStatus is empty or unknown", () => {
+  assert.equal(
+    mapProjectValidationStatus({
+      validationStatus: "",
+      validated: true,
+      markedForReview: false,
+    }),
+    "validated",
+  );
+  assert.equal(
+    mapProjectValidationStatus({
+      validationStatus: "UNKNOWN_STATUS",
+      validated: true,
+      markedForReview: false,
+    }),
+    "validated",
+  );
+  assert.equal(
+    mapProjectValidationStatus({
+      validationStatus: "UNKNOWN_STATUS",
+      validated: false,
+      pdfValidationStatus: "REJECTED",
+    }),
+    "rejected",
+  );
+  assert.equal(
+    mapProjectValidationStatus({
+      validationStatus: "UNKNOWN_STATUS",
+      validated: false,
+      markedForReview: true,
+    }),
+    "pending",
+  );
+});

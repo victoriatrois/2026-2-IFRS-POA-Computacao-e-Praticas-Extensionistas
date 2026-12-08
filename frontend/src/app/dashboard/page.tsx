@@ -6,7 +6,7 @@ import AppHeader from "@/components/AppHeader";
 import DashboardMetrics from "@/components/dashboard/DashboardMetrics";
 import DashboardFilters, { type FilterStatus } from "@/components/dashboard/DashboardFilters";
 import ProjectTable from "@/components/dashboard/ProjectTable";
-import { normalizeValidationStatus, type DashboardProjectItem } from "@/components/dashboard/ProjectRow";
+import type { DashboardProjectItem } from "@/components/dashboard/ProjectRow";
 import { apiFetch } from "@/lib/auth";
 import {
   buildDiagnosticPath,
@@ -25,7 +25,7 @@ interface BackendProjectResponse {
   institutionName?: string | null;
   markedForReview?: boolean;
   validated?: boolean;
-  validationStatus?: string | null;
+  validationStatus?: ApiValidationStatus | null;
   pdfValid?: boolean | null;
   videoValid?: boolean | null;
   pdfValidationStatus?: ApiValidationStatus | null;
@@ -55,9 +55,7 @@ export default function DashboardPage() {
         return;
       }
       const mapped: DashboardProjectItem[] = (data as BackendProjectResponse[]).map((item) => {
-        const status = item.validationStatus?.trim()
-          ? normalizeValidationStatus(item.validationStatus)
-          : mapProjectValidationStatus(item);
+        const status = mapProjectValidationStatus(item);
         return {
           id: item.id,
           name: item.name || "Projeto sem título",
