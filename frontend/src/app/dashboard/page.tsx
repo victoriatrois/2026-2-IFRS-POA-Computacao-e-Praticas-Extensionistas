@@ -13,6 +13,7 @@ import {
   formatDashboardLoadError,
   getDashboardEmptyMessage,
 } from "./dashboardData";
+import { mapProjectValidationStatus, type ApiValidationStatus } from "./projectStatus";
 import styles from "@/components/dashboard/DashboardRefined.module.css";
 
 interface BackendProjectResponse {
@@ -24,6 +25,10 @@ interface BackendProjectResponse {
   institutionName?: string | null;
   markedForReview?: boolean;
   validated?: boolean;
+  pdfValid?: boolean | null;
+  videoValid?: boolean | null;
+  pdfValidationStatus?: ApiValidationStatus | null;
+  videoValidationStatus?: ApiValidationStatus | null;
 }
 
 export default function DashboardPage() {
@@ -49,12 +54,7 @@ export default function DashboardPage() {
         return;
       }
       const mapped: DashboardProjectItem[] = (data as BackendProjectResponse[]).map((item) => {
-        let status: "validated" | "pending" | "rejected" = "pending";
-        if (item.validated) {
-          status = "validated";
-        } else if (item.markedForReview) {
-          status = "rejected";
-        }
+        const status = mapProjectValidationStatus(item);
         return {
           id: item.id,
           name: item.name || "Projeto sem título",

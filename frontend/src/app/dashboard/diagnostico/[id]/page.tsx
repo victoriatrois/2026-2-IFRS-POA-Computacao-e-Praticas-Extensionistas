@@ -8,6 +8,11 @@ import DiagnosticView from "@/components/dashboard/DiagnosticView";
 import type { DashboardProjectItem, DiagnosticStepData } from "@/components/dashboard/ProjectRow";
 import type { ProjectEvaluationStatus } from "@/components/dashboard/StatusBadge";
 import { mockDashboardProjects } from "@/app/dashboard/mockData";
+import {
+  mapProjectValidationStatus,
+  resolveStepValidationStatus,
+  type ApiValidationStatus,
+} from "@/app/dashboard/projectStatus";
 import { apiFetch } from "@/lib/auth";
 import styles from "@/components/dashboard/Diagnostic.module.css";
 
@@ -25,34 +30,22 @@ interface BackendProjectDetailDTO {
   validated?: boolean;
   pdfValid?: boolean | null;
   videoValid?: boolean | null;
-  pdfValidationStatus?: ProjectEvaluationStatus | null;
-  videoValidationStatus?: ProjectEvaluationStatus | null;
+  pdfValidationStatus?: ApiValidationStatus | null;
+  videoValidationStatus?: ApiValidationStatus | null;
   pdfValidationMessage?: string | null;
   videoValidationMessage?: string | null;
 }
 
 function mapApiProjectToDiagnostic(dto: BackendProjectDetailDTO): DashboardProjectItem {
-  let status: ProjectEvaluationStatus = "pending";
-  if (dto.validated) {
-    status = "validated";
-  } else if (dto.markedForReview) {
-    status = "rejected";
-  }
+  const status: ProjectEvaluationStatus = mapProjectValidationStatus(dto);
 
   let diagnosticSteps: DiagnosticStepData[] | undefined;
-  const hasPerStepFields =
-    typeof dto.pdfValid === "boolean" ||
-    typeof dto.videoValid === "boolean" ||
-    Boolean(dto.pdfValidationStatus) ||
-    Boolean(dto.videoValidationStatus);
+  const resolvedPdfStatus = resolveStepValidationStatus(dto.pdfValidationStatus, dto.pdfValid);
+  const resolvedVideoStatus = resolveStepValidationStatus(dto.videoValidationStatus, dto.videoValid);
 
-  if (hasPerStepFields) {
-    const pdfStatus: ProjectEvaluationStatus =
-      dto.pdfValidationStatus ??
-      (dto.pdfValid === true ? "validated" : dto.pdfValid === false ? "rejected" : "pending");
-    const videoStatus: ProjectEvaluationStatus =
-      dto.videoValidationStatus ??
-      (dto.videoValid === true ? "validated" : dto.videoValid === false ? "rejected" : "pending");
+  if (resolvedPdfStatus !== null || resolvedVideoStatus !== null) {
+    const pdfStatus: ProjectEvaluationStatus = resolvedPdfStatus ?? "pending";
+    const videoStatus: ProjectEvaluationStatus = resolvedVideoStatus ?? "pending";
 
     diagnosticSteps = [
       {
