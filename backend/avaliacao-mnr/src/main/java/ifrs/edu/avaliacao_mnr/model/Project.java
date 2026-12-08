@@ -1,7 +1,10 @@
 package ifrs.edu.avaliacao_mnr.model;
 
+import ifrs.edu.avaliacao_mnr.enums.ValidationStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -55,6 +58,24 @@ public class Project {
 
     @Column(nullable = false)
     private boolean validated;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "validation_status", nullable = false, length = 20)
+    private ValidationStatus validationStatus = ValidationStatus.PENDING;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "pdf_validation_status", nullable = false, length = 20)
+    private ValidationStatus pdfValidationStatus = ValidationStatus.PENDING;
+
+    @Column(name = "pdf_validation_message", columnDefinition = "TEXT")
+    private String pdfValidationMessage;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "video_validation_status", nullable = false, length = 20)
+    private ValidationStatus videoValidationStatus = ValidationStatus.PENDING;
+
+    @Column(name = "video_validation_message", columnDefinition = "TEXT")
+    private String videoValidationMessage;
 
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt;
@@ -171,6 +192,46 @@ public class Project {
 
     public void setValidated(boolean validated) {
         this.validated = validated;
+    }
+
+    public ValidationStatus getValidationStatus() {
+        return validationStatus;
+    }
+
+    public void setValidationStatus(ValidationStatus validationStatus) {
+        this.validationStatus = validationStatus;
+    }
+
+    public ValidationStatus getPdfValidationStatus() {
+        return pdfValidationStatus;
+    }
+
+    public void setPdfValidationStatus(ValidationStatus pdfValidationStatus) {
+        this.pdfValidationStatus = pdfValidationStatus;
+    }
+
+    public String getPdfValidationMessage() {
+        return pdfValidationMessage;
+    }
+
+    public void setPdfValidationMessage(String pdfValidationMessage) {
+        this.pdfValidationMessage = pdfValidationMessage;
+    }
+
+    public ValidationStatus getVideoValidationStatus() {
+        return videoValidationStatus;
+    }
+
+    public void setVideoValidationStatus(ValidationStatus videoValidationStatus) {
+        this.videoValidationStatus = videoValidationStatus;
+    }
+
+    public String getVideoValidationMessage() {
+        return videoValidationMessage;
+    }
+
+    public void setVideoValidationMessage(String videoValidationMessage) {
+        this.videoValidationMessage = videoValidationMessage;
     }
 
     public OffsetDateTime getCreatedAt() {

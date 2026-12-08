@@ -5,6 +5,7 @@ import ifrs.edu.avaliacao_mnr.dto.ProjectImportResponseDTO;
 import ifrs.edu.avaliacao_mnr.dto.ProjectResponseDTO;
 import ifrs.edu.avaliacao_mnr.dto.ProjectDashboardDTO;
 import ifrs.edu.avaliacao_mnr.enums.EventStatus;
+import ifrs.edu.avaliacao_mnr.enums.ValidationStatus;
 import ifrs.edu.avaliacao_mnr.model.Event;
 import ifrs.edu.avaliacao_mnr.model.Project;
 import ifrs.edu.avaliacao_mnr.repository.EventRepository;
@@ -146,6 +147,12 @@ public class ProjectImportService {
             project.setInstitutionName(dto.institutionName());
             project.setMarkedForReview(dto.markedForReview());
             project.setValidated(dto.validated());
+            ValidationStatus fallbackStatus = dto.validated() ? ValidationStatus.VALIDATED : ValidationStatus.PENDING;
+            project.setValidationStatus(dto.validationStatus() != null ? dto.validationStatus() : fallbackStatus);
+            project.setPdfValidationStatus(dto.pdfValidationStatus() != null ? dto.pdfValidationStatus() : fallbackStatus);
+            project.setPdfValidationMessage(dto.pdfValidationMessage());
+            project.setVideoValidationStatus(dto.videoValidationStatus() != null ? dto.videoValidationStatus() : fallbackStatus);
+            project.setVideoValidationMessage(dto.videoValidationMessage());
 
             Project saved = projectRepository.save(project);
             resultProjects.add(ProjectResponseDTO.fromEntity(saved));

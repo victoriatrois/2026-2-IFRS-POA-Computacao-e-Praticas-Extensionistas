@@ -1,5 +1,8 @@
 package ifrs.edu.avaliacao_mnr.controller;
 
+import ifrs.edu.avaliacao_mnr.enums.ValidationStatus;
+import ifrs.edu.avaliacao_mnr.model.Event;
+import ifrs.edu.avaliacao_mnr.model.Project;
 import ifrs.edu.avaliacao_mnr.repository.EventRepository;
 import ifrs.edu.avaliacao_mnr.repository.ProjectRepository;
 import ifrs.edu.avaliacao_mnr.service.PdfPageValidationService;
@@ -193,5 +196,45 @@ class ProjectControllerIntegrationTest {
                                                 .authorities(() -> "PROJECT_READ", () -> "EVENT_READ")))
                                 .andExpect(status().isNotFound());
 
+        }
+
+        @Test
+        void shouldReturnPerStepValidationDetailsInProjectAndDashboardEndpoints() throws Exception {
+                Event event = new Event();
+                event.setName("MNR 2026");
+                event.setDate(java.time.LocalDate.of(2026, 10, 15));
+                event.setStatus(ifrs.edu.avaliacao_mnr.enums.EventStatus.OPEN);
+                event = eventRepository.save(event);
+
+                Project project = new Project();
+                project.setEvent(event);
+                project.setName("Projeto Reprovado");
+                project.setLevel("N1");
+                project.setPdfUrl("https://example.com/doc.pdf");
+                project.setVideoUrl("https://youtu.be/abc12345678");
+                project.setValidated(false);
+                project.setMarkedForReview(true);
+                project.setValidationStatus(ValidationStatus.REJECTED);
+                project.setPdfValidationStatus(ValidationStatus.VALIDATED);
+                project.setPdfValidationMessage("PDF aprovado (2 páginas).");
+                project.setVideoValidationStatus(ValidationStatus.REJECTED);
+                project.setVideoValidationMessage("Duração fora do limite de 3 a 5 minutos.");
+                project = projectRepository.save(project);
+
+                mockMvc.perform(get("/api/projects/{id}", project.getId())
+                                .with(SecurityMockMvcRequestPostProcessors.user("admin")
+                                                .authorities(() -> "PROJECT_READ")))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.validationStatus", is("REJECTED")))
+                                .andExpect(jsonPath("$.pdfValidationStatus", is("VALIDATED")))
+                                .andExpect(jsonPath("$.pdfValidationMessage", is("PDF aprovado (2 páginas).")))
+                                .andExpect(jsonPath("$.videoValidationStatus", is("REJECTED")))
+                                .andExpect(jsonPath("$.videoValidationMessage", is("Duração fora do limite de 3 a 5 minutos.")));
+
+                mockMvc.perform(get("/api/projects/dashboard")
+                                .with(SecurityMockMvcRequestPostProcessors.user("admin")
+                                                .authorities(() -> "ROLE_ADMIN", () -> "PROJECT_READ")))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$[0].validationStatus", is("REJECTED")));
         }
 }
