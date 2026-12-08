@@ -1,11 +1,14 @@
 import { apiFetch } from "@/lib/auth";
-import type {
-  BackendCriterion,
-  EvaluationDetail,
-  EvaluationFormDraft,
-  EvaluatorProjectListResponse,
-  EventSummary,
-  MergedEvaluationCriterion,
+import {
+  collectAllAssignedProjectPages,
+  DEFAULT_ASSIGNED_PROJECTS_PAGE_SIZE,
+  type BackendCriterion,
+  type CollectedAssignedProjectsResult,
+  type EvaluationDetail,
+  type EvaluationFormDraft,
+  type EvaluatorProjectListResponse,
+  type EventSummary,
+  type MergedEvaluationCriterion,
 } from "./evaluationMappers";
 
 export * from "./evaluationMappers";
@@ -63,13 +66,16 @@ export async function fetchEvents(signal?: AbortSignal): Promise<EventSummary[]>
   return response.json();
 }
 
-export async function fetchAssignedProjects(
+export async function fetchAssignedProjectsPage(
   eventId: number,
+  page = 0,
+  size = DEFAULT_ASSIGNED_PROJECTS_PAGE_SIZE,
   signal?: AbortSignal,
 ): Promise<EvaluatorProjectListResponse> {
-  const response = await apiFetch(`/api/events/${eventId}/evaluator/projects?page=0&size=200`, {
-    signal,
-  });
+  const response = await apiFetch(
+    `/api/events/${eventId}/evaluator/projects?page=${page}&size=${size}`,
+    { signal },
+  );
   if (!response.ok) {
     throw new EvaluationApiError(
       await parseErrorMessage(response, "Não foi possível carregar os projetos atribuídos"),
@@ -77,6 +83,15 @@ export async function fetchAssignedProjects(
     );
   }
   return response.json();
+}
+
+export async function fetchAssignedProjects(
+  eventId: number,
+  signal?: AbortSignal,
+): Promise<CollectedAssignedProjectsResult> {
+  return collectAllAssignedProjectPages((page, size) =>
+    fetchAssignedProjectsPage(eventId, page, size, signal),
+  );
 }
 
 export async function fetchEventCriteria(

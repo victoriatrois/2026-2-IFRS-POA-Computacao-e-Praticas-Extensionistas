@@ -275,3 +275,113 @@ export function toSafeExternalUrl(url?: string | null): string | null {
     return null;
   }
 }
+
+export const DEFAULT_ASSIGNED_PROJECTS_PAGE_SIZE = 200;
+export const MAX_ASSIGNED_PROJECTS_PAGES = 100;
+
+export interface CollectedAssignedProjectsResult extends EvaluatorProjectListResponse {
+  truncated: boolean;
+}
+
+export interface CollectAssignedProjectPagesOptions {
+  pageSize?: number;
+  maxPages?: number;
+}
+
+/**
+ * Loads every page of assigned projects for an evaluator, deduplicating by `assignmentId`
+ * and guarding against unbounded pagination loops.
+ */
+export async function collectAllAssignedProjectPages(
+  fetchPage: (page: number, size: number) => Promise<EvaluatorProjectListResponse>,
+  options: CollectAssignedProjectPagesOptions = {},
+): Promise<CollectedAssignedProjectsResult> {
+  const pageSize = Math.max(1, Math.trunc(options.pageSize ?? DEFAULT_ASSIGNED_PROJECTS_PAGE_SIZE));
+  const maxPages = Math.max(1, Math.trunc(options.maxPages ?? MAX_ASSIGNED_PROJECTS_PAGES));
+
+  const firstPage = await fetchPage(0, pageSize);
+  const byAssignmentId = new Map<number, AssignedProjectItem>();
+
+  const appendItems = (items: readonly AssignedProjectItem[]) => {
+    for (const item of items) {
+      byAssignmentId.set(item.assignmentId, item);
+    }
+  };
+
+  appendItems(firstPage.content);
+
+  const reportedTotalPages =
+    Number.isFinite(firstPage.totalPages) && firstPage.totalPages > 0
+      ? Math.trunc(firstPage.totalPages)
+      : firstPage.content.length > 0
+        ? 1
+        : 0;
+  const pagesToFetch = Math.min(reportedTotalPages, maxPages);
+  let latestTotals = firstPage.totals;
+  let latestTotalElements = firstPage.totalElements;
+
+  for (let page = 1; page < pagesToFetch; page += 1) {
+    const nextPage = await fetchPage(page, pageSize);
+    latestTotals = nextPage.totals ?? latestTotals;
+    if (typeof nextPage.totalElements === "number") {
+      latestTotalElements = nextPage.totalElements;
+    }
+    if (nextPage.content.length === 0) {
+      break;
+    }
+    appendItems(nextPage.content);
+  }
+
+  const content = Array.from(byAssignmentId.values());
+  const totalElements = Math.max(
+    typeof latestTotalElements === "number" ? latestTotalElements : 0,
+    content.length,
+  );
+
+  return {
+    content,
+    page: 0,
+    size: content.length,
+    totalElements,
+    totalPages: reportedTotalPages,
+    totals: latestTotals,
+    truncated: reportedTotalPages > maxPages,
+  };
+}
+
+/**
+ * Parses a positive integer projectId query parameter, returning null when absent or invalid.
+ */
+export function parseProjectIdParam(rawValue: string | null | undefined): number | null {
+  if (typeof rawValue !== "string") return null;
+  const trimmed = rawValue.trim();
+  if (!/^[1-9]\d*$/.test(trimmed)) return null;
+  const parsed = Number(trimmed);
+  return Number.isSafeInteger(parsed) ? parsed : null;
+}
+
+/**
+ * Resolves which assignment should be selected after loading assigned projects:
+ * 1. Matching `?projectId=<id>` from the URL (even when loaded from a later page)
+ * 2. Previously selected assignment if still present
+ * 3. First assignment in the list
+ */
+export function resolveInitialAssignmentId(
+  assignments: readonly AssignedProjectItem[],
+  currentAssignmentId: number | null,
+  requestedProjectId: number | null,
+): number | null {
+  if (requestedProjectId !== null) {
+    const matched = assignments.find((item) => item.project.id === requestedProjectId);
+    if (matched) {
+      return matched.assignmentId;
+    }
+  }
+  if (
+    currentAssignmentId !== null &&
+    assignments.some((item) => item.assignmentId === currentAssignmentId)
+  ) {
+    return currentAssignmentId;
+  }
+  return assignments[0]?.assignmentId ?? null;
+}
