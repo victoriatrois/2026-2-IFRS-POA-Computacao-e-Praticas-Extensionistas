@@ -3,6 +3,7 @@
 import { use, useCallback, useEffect, useState, useMemo, ChangeEvent, FormEvent } from "react";
 import AppHeader from "@/components/AppHeader";
 import { apiFetch } from "@/lib/auth";
+import { formatImportErrorMessage } from "./importError";
 
 interface Project {
   id: number;
@@ -209,11 +210,8 @@ export default function Home({ searchParams }: { searchParams: Promise<ImportSea
       });
 
       if (!res.ok) {
-        if (res.status === 400) {
-          throw new Error("Confira o arquivo e a data das avaliações. A meia-noite da data escolhida deve existir e não ser ambígua no fuso de Brasília.");
-        }
-        const errorText = await res.text();
-        throw new Error(errorText || `Falha no envio (HTTP ${res.status})`);
+        const errorBody = await res.text();
+        throw new Error(formatImportErrorMessage(res.status, errorBody));
       }
 
       const data: ProjectImportResponse = await res.json();

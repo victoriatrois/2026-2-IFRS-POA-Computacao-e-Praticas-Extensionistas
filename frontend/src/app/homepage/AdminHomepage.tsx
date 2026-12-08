@@ -1,13 +1,22 @@
 "use client";
 
 import AppHeader from "@/components/AppHeader";
+import AutomaticAssignmentNoticeBanner from "./AutomaticAssignmentNoticeBanner";
 import EditionHeader from "./EditionHeader";
 import EditionInfo from "./EditionInfo";
 import PriorityActions from "./PriorityActions";
 import { useEdition } from "./useEdition";
 
 export default function AdminHomepage() {
-  const { edition, error, loading, retry } = useEdition();
+  const {
+    edition,
+    error,
+    loading,
+    retry,
+    dismissingNotice,
+    dismissNoticeError,
+    dismissAutomaticAssignmentNotice,
+  } = useEdition();
 
   return (
     <div className="min-h-screen bg-[#f4f8f2] text-[#1c2b18]">
@@ -23,6 +32,14 @@ export default function AdminHomepage() {
         {edition && !loading && !error && (
           <>
             <EditionHeader edition={edition} />
+            {edition.automaticAssignmentNotice && (
+              <AutomaticAssignmentNoticeBanner
+                notice={edition.automaticAssignmentNotice}
+                dismissing={dismissingNotice}
+                error={dismissNoticeError}
+                onDismiss={() => void dismissAutomaticAssignmentNotice()}
+              />
+            )}
             <PriorityActions edition={edition} />
             <EditionInfo edition={edition} />
           </>

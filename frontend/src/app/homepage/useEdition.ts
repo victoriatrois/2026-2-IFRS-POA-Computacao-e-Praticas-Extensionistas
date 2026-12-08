@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/auth";
-import { parseEdition, type Edition } from "./edition";
+import { getDismissNoticeErrorMessage, parseEdition, type Edition } from "./edition";
 
 export function useEdition() {
   const [edition, setEdition] = useState<Edition | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
+  const [dismissingNotice, setDismissingNotice] = useState(false);
+  const [dismissNoticeError, setDismissNoticeError] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -31,9 +33,50 @@ export function useEdition() {
 
   function retry() {
     setError(null);
+    setDismissNoticeError(null);
     setLoading(true);
     setAttempt((current) => current + 1);
   }
 
-  return { edition, error, loading, retry };
+  async function dismissAutomaticAssignmentNotice() {
+    const notice = edition?.automaticAssignmentNotice;
+    if (!notice || dismissingNotice) return;
+
+    setDismissingNotice(true);
+    setDismissNoticeError(null);
+
+    try {
+      const response = await apiFetch(
+        `/api/events/${notice.eventId}/automatic-assignment-notice`,
+        { method: "DELETE" },
+      );
+
+      if (response.ok) {
+        setEdition((current) =>
+          current ? { ...current, automaticAssignmentNotice: null } : current,
+        );
+        return;
+      }
+
+      setDismissNoticeError(getDismissNoticeErrorMessage(response.status));
+    } catch (cause) {
+      setDismissNoticeError(
+        cause instanceof Error
+          ? `Não foi possível dispensar o aviso: ${cause.message}`
+          : "Não foi possível dispensar o aviso. Tente novamente.",
+      );
+    } finally {
+      setDismissingNotice(false);
+    }
+  }
+
+  return {
+    edition,
+    error,
+    loading,
+    retry,
+    dismissingNotice,
+    dismissNoticeError,
+    dismissAutomaticAssignmentNotice,
+  };
 }
