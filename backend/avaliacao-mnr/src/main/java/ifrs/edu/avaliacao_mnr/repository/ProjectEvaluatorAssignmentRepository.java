@@ -32,7 +32,7 @@ public interface ProjectEvaluatorAssignmentRepository
             left join a.evaluation e
             where a.evaluator.id = :evaluatorId
               and a.project.event.id = :eventId
-              and (:search is null or lower(a.project.name) like lower(concat('%', :search, '%')))
+              and (:search is null or lower(a.project.name) like lower(concat('%', cast(:search as string), '%')))
               and (:level is null or a.project.level = :level)
               and (
                   :status is null
