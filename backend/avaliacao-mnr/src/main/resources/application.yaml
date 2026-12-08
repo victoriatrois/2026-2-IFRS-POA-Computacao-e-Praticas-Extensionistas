@@ -22,6 +22,8 @@ spring:
         format_sql: true
 
 app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000,https://mnr.poa.ifrs.edu.br,http://mnr.poa.ifrs.edu.br}
   security:
     jwt:
       # No default: startup must fail unless JWT_SECRET is set, or the local/test profile supplies its own fallback.
