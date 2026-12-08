@@ -102,6 +102,18 @@ class PdfPageValidationServiceTest {
     }
 
     @Test
+    void mustRecognizeOnlySupportedLevelsZeroThroughFour() {
+        assertTrue(PdfPageValidationService.isSupportedLevel("0"));
+        assertTrue(PdfPageValidationService.isSupportedLevel("n1"));
+        assertTrue(PdfPageValidationService.isSupportedLevel("N4"));
+        assertFalse(PdfPageValidationService.isSupportedLevel("N5"));
+        assertFalse(PdfPageValidationService.isSupportedLevel("-1"));
+        assertFalse(PdfPageValidationService.isSupportedLevel("abc"));
+        assertFalse(PdfPageValidationService.isSupportedLevel(null));
+        assertFalse(PdfPageValidationService.isSupportedLevel("  "));
+    }
+
+    @Test
         void mustThrowExceptionForInaccessiblePdf() {
 
             assertThrows(

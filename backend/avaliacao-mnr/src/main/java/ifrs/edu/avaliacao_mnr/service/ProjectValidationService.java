@@ -81,6 +81,14 @@ public class ProjectValidationService {
                     "Não foi possível validar a quantidade de páginas do PDF porque o nível do projeto não foi informado."
             );
         }
+        if (!PdfPageValidationService.isSupportedLevel(level)) {
+            return new StepResult(
+                    ValidationStatus.PENDING,
+                    "Não foi possível validar a quantidade de páginas do PDF porque o nível informado ("
+                            + level.trim()
+                            + ") não possui regra configurada. Confira o documento manualmente."
+            );
+        }
 
         try {
             int pages = pdfPageValidationService.getPdfPages(pdfUrl);

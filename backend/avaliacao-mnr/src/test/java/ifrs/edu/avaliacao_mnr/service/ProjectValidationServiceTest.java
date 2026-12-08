@@ -139,6 +139,28 @@ class ProjectValidationServiceTest {
     }
 
     @Test
+    void returnsPendingWhenLevelIsNumericOutsideSupportedRangeOrUnrecognized() {
+        when(videoAnalyzerService.hasValidDuration("https://youtu.be/ok123456789")).thenReturn(true);
+
+        ProjectValidationResult unsupportedN5 = validationService.validate(
+                "N5", "https://example.com/ok.pdf", "https://youtu.be/ok123456789", "Nivel N5");
+        assertEquals(ValidationStatus.PENDING, unsupportedN5.validationStatus());
+        assertEquals(ValidationStatus.PENDING, unsupportedN5.pdfValidationStatus());
+        assertEquals(ValidationStatus.VALIDATED, unsupportedN5.videoValidationStatus());
+        assertTrue(unsupportedN5.pdfValidationMessage().contains("N5"));
+
+        ProjectValidationResult negativeLevel = validationService.validate(
+                "-1", "https://example.com/ok.pdf", "https://youtu.be/ok123456789", "Nivel negativo");
+        assertEquals(ValidationStatus.PENDING, negativeLevel.validationStatus());
+        assertEquals(ValidationStatus.PENDING, negativeLevel.pdfValidationStatus());
+
+        ProjectValidationResult textLevel = validationService.validate(
+                "abc", "https://example.com/ok.pdf", "https://youtu.be/ok123456789", "Nivel invalido");
+        assertEquals(ValidationStatus.PENDING, textLevel.validationStatus());
+        assertEquals(ValidationStatus.PENDING, textLevel.pdfValidationStatus());
+    }
+
+    @Test
     void validateProjectPopulatesImportDtoWithPerStepStatusesAndMessages() {
         when(pdfPageValidationService.getPdfPages("https://example.com/ok.pdf")).thenReturn(2);
         when(pdfPageValidationService.validatePdfPages("n1", 2)).thenReturn(true);

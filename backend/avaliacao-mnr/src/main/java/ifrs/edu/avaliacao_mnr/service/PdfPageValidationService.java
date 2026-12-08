@@ -10,11 +10,21 @@ import java.net.URL;
 @Service
 public class PdfPageValidationService {
 
-    public boolean validatePdfPages(String level, int pages) {
-
+    public static boolean isSupportedLevel(String level) {
+        if (level == null || level.isBlank()) {
+            return false;
+        }
         try {
-            String cleanedLevel = level != null ? level.trim().replaceAll("(?i)^[nN]\\s*", "") : "";
-            int levelInt = Integer.parseInt(cleanedLevel);
+            int levelInt = parseLevel(level);
+            return levelInt >= 0 && levelInt <= 4;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    public boolean validatePdfPages(String level, int pages) {
+        try {
+            int levelInt = parseLevel(level);
 
             if (levelInt == 0 || levelInt == 1 || levelInt == 2) {
                 return pages >= 1 && pages <= 2;
@@ -26,6 +36,11 @@ public class PdfPageValidationService {
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("Invalid level: " + level, e);
         }
+    }
+
+    private static int parseLevel(String level) {
+        String cleanedLevel = level != null ? level.trim().replaceAll("(?i)^[nN]\\s*", "") : "";
+        return Integer.parseInt(cleanedLevel);
     }
 
     public int getPdfPages(String pdfPath) {
