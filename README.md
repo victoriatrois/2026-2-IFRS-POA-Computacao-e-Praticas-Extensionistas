@@ -144,6 +144,7 @@ Database settings are configured in `backend/avaliacao-mnr/src/main/resources/ap
 | `SPRING_PROFILES_ACTIVE` | — | Set to `dev` only for local development without authentication |
 | `PORT` | `8080` | HTTP server port |
 | `NEXT_PUBLIC_API_URL` | `https://mnr.poa.ifrs.edu.br` (Docker build) | Browser-facing API origin, embedded in the frontend at build time |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000,https://mnr.poa.ifrs.edu.br,http://mnr.poa.ifrs.edu.br` | Comma-separated browser origins permitted by the backend; replaces the default list |
 | `JWT_SECRET` | None (required) | HMAC signing secret; required unless the `local` profile is active, which supplies a development-only fallback. Always set a unique random value of at least 32 bytes outside local development |
 | `JWT_ACCESS_TTL` | `PT15M` | Access token lifetime as an ISO-8601 duration |
 | `JWT_REFRESH_TTL` | `P30D` | Refresh token lifetime as an ISO-8601 duration |
@@ -155,6 +156,16 @@ Database settings are configured in `backend/avaliacao-mnr/src/main/resources/ap
 | `BOOTSTRAP_ADMIN_EMAIL` | — | Initial administrator's email |
 | `BOOTSTRAP_ADMIN_CPF` | — | Initial administrator's CPF |
 | `BOOTSTRAP_ADMIN_PASSWORD` | — | Initial administrator's password (minimum 12 characters) |
+
+`CORS_ALLOWED_ORIGINS` replaces the entire list, so include every origin that
+should be allowed. The public domain must proxy `/auth`, `/api`, and `/users` to
+the backend and other requests to the frontend. HTTP and HTTPS are different
+origins; use HTTPS for the public site.
+
+`CORS_ALLOWED_ORIGINS` substitui a lista inteira; inclua todas as origens que
+devem ser permitidas. O domínio público deve encaminhar `/auth`, `/api` e
+`/users` ao backend e as demais requisições ao frontend. HTTP e HTTPS são
+origens diferentes; use HTTPS no site público.
 
 ### Local Authentication Setup
 
