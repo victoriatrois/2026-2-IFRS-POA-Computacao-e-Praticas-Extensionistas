@@ -7,6 +7,7 @@ export type ApiValidationStatus =
 export interface ProjectValidationStatusInput {
   validated?: boolean | null;
   markedForReview?: boolean | null;
+  validationStatus?: ApiValidationStatus | null;
   pdfValid?: boolean | null;
   videoValid?: boolean | null;
   pdfValidationStatus?: ApiValidationStatus | null;
@@ -46,14 +47,20 @@ export function resolveStepValidationStatus(
 /**
  * Maps backend project validation fields into the dashboard/diagnostic status.
  *
- * When the backend only supplies `validated` and `markedForReview` (without per-step
- * failure statuses from issue #110), `markedForReview === true` maps to `"pending"`
- * so `/dashboard` and `/dashboard/diagnostico/[id]` stay consistent with `/homepage`
- * (`pendingTriage`) and `/importacao` ("Pendentes de Revisão").
+ * Prioritizes the explicit overall `validationStatus` returned by the backend
+ * (`VALIDATED` | `PENDING` | `REJECTED`). When absent or unrecognized, falls back
+ * to `validated`, per-step statuses, and finally `"pending"` so `/dashboard` and
+ * `/dashboard/diagnostico/[id]` stay consistent with `/homepage` (`pendingTriage`)
+ * and `/importacao` ("Pendentes de Revisão").
  */
 export function mapProjectValidationStatus(
   dto: ProjectValidationStatusInput,
 ): ProjectValidationStatus {
+  const explicitOverallStatus = normalizeValidationStatus(dto.validationStatus);
+  if (explicitOverallStatus) {
+    return explicitOverallStatus;
+  }
+
   if (dto.validated === true) {
     return "validated";
   }

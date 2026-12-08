@@ -5,11 +5,7 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import AppHeader from "@/components/AppHeader";
 import DiagnosticView from "@/components/dashboard/DiagnosticView";
-import {
-  normalizeValidationStatus,
-  type DashboardProjectItem,
-  type DiagnosticStepData,
-} from "@/components/dashboard/ProjectRow";
+import type { DashboardProjectItem, DiagnosticStepData } from "@/components/dashboard/ProjectRow";
 import type { ProjectEvaluationStatus } from "@/components/dashboard/StatusBadge";
 import { mockDashboardProjects } from "@/app/dashboard/mockData";
 import {
@@ -32,7 +28,7 @@ interface BackendProjectDetailDTO {
   institutionName?: string | null;
   markedForReview?: boolean;
   validated?: boolean;
-  validationStatus?: string | null;
+  validationStatus?: ApiValidationStatus | null;
   pdfValid?: boolean | null;
   videoValid?: boolean | null;
   pdfValidationStatus?: ApiValidationStatus | null;
@@ -42,9 +38,7 @@ interface BackendProjectDetailDTO {
 }
 
 function mapApiProjectToDiagnostic(dto: BackendProjectDetailDTO): DashboardProjectItem {
-  const status: ProjectEvaluationStatus = dto.validationStatus?.trim()
-    ? normalizeValidationStatus(dto.validationStatus)
-    : mapProjectValidationStatus(dto);
+  const status: ProjectEvaluationStatus = mapProjectValidationStatus(dto);
 
   let diagnosticSteps: DiagnosticStepData[] | undefined;
   const resolvedPdfStatus = resolveStepValidationStatus(dto.pdfValidationStatus, dto.pdfValid);
