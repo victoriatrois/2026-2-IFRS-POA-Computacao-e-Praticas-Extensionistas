@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   actions,
   formatAutomaticAssignmentMessage,
+  getDismissNoticeErrorMessage,
   getHomepageActionDetails,
   getHomepageActions,
   parseEdition,
@@ -150,5 +151,11 @@ test("formats singular and plural messages for automaticAssignmentNotice", () =>
     formatAutomaticAssignmentMessage({ eventId: 1, type: "PROJECTS_AUTO_ASSIGNED", projectCount: 4 }),
     /^4 trabalhos sem avaliador foram distribuídos automaticamente/,
   );
+});
+
+test("returns explicit error messages for 403, 404, and other failures when dismissing notice", () => {
+  assert.match(getDismissNoticeErrorMessage(403), /Apenas administradoras/i);
+  assert.match(getDismissNoticeErrorMessage(404), /não foi encontrado.*HTTP 404/i);
+  assert.match(getDismissNoticeErrorMessage(500), /HTTP 500/);
 });
 

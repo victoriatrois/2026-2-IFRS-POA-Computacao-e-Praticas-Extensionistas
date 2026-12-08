@@ -240,6 +240,16 @@ export function formatAutomaticAssignmentMessage(notice: AutomaticAssignmentNoti
   return `${notice.projectCount} trabalhos sem avaliador foram distribuídos automaticamente entre as administradoras ativas no início das avaliações.`;
 }
 
+export function getDismissNoticeErrorMessage(status: number): string {
+  if (status === 403) {
+    return "Apenas administradoras podem dispensar este aviso.";
+  }
+  if (status === 404) {
+    return "O evento ou aviso de distribuição automática não foi encontrado (HTTP 404). Atualize a página e tente novamente.";
+  }
+  return `Não foi possível dispensar o aviso (HTTP ${status}). Tente novamente.`;
+}
+
 export function getTriageLabel(status: NonNullable<Edition["triageStatus"]>): string {
   return triageLabels[status];
 }

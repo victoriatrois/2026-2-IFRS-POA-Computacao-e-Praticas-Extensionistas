@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/auth";
-import { parseEdition, type Edition } from "./edition";
+import { getDismissNoticeErrorMessage, parseEdition, type Edition } from "./edition";
 
 export function useEdition() {
   const [edition, setEdition] = useState<Edition | null>(null);
@@ -51,21 +51,14 @@ export function useEdition() {
         { method: "DELETE" },
       );
 
-      if (response.ok || response.status === 404) {
+      if (response.ok) {
         setEdition((current) =>
           current ? { ...current, automaticAssignmentNotice: null } : current,
         );
         return;
       }
 
-      if (response.status === 403) {
-        setDismissNoticeError("Apenas administradoras podem dispensar este aviso.");
-        return;
-      }
-
-      setDismissNoticeError(
-        `Não foi possível dispensar o aviso (HTTP ${response.status}). Tente novamente.`,
-      );
+      setDismissNoticeError(getDismissNoticeErrorMessage(response.status));
     } catch (cause) {
       setDismissNoticeError(
         cause instanceof Error
