@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import AppHeader from "@/components/AppHeader";
 import { useAuth } from "@/components/AuthProvider";
 import AssignedProjectsSidebar, {
@@ -17,6 +18,8 @@ import {
   fetchEvents,
   mapEvaluationDetailToDraft,
   mergeCriteriaWithRubrics,
+  parseProjectIdParam,
+  resolveInitialAssignmentId,
   saveEvaluationDraft,
   selectDefaultEvent,
   submitCompleteEvaluation,
@@ -34,12 +37,21 @@ interface NoticeState {
   text: string;
 }
 
-export default function AvaliacaoPage() {
+function AvaliacaoWorkspace() {
   const { user } = useAuth();
+  const searchParams = useSearchParams();
+  const requestedProjectId = useMemo(
+    () => parseProjectIdParam(searchParams.get("projectId")),
+    [searchParams],
+  );
+  const requestedProjectIdRef = useRef<number | null>(requestedProjectId);
+  const lastAppliedProjectIdRef = useRef<number | null>(null);
+  requestedProjectIdRef.current = requestedProjectId;
 
   const [events, setEvents] = useState<EventSummary[]>([]);
   const [selectedEventId, setSelectedEventId] = useState<number | null>(null);
   const [assignments, setAssignments] = useState<AssignedProjectItem[]>([]);
+  const [totalAssignedProjects, setTotalAssignedProjects] = useState(0);
   const [criteria, setCriteria] = useState<MergedEvaluationCriterion[]>([]);
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<number | null>(null);
 
@@ -100,6 +112,7 @@ export default function AvaliacaoPage() {
   useEffect(() => {
     if (selectedEventId === null) {
       setAssignments([]);
+      setTotalAssignedProjects(0);
       setCriteria([]);
       setSelectedAssignmentId(null);
       setDrafts({});
@@ -127,11 +140,27 @@ export default function AvaliacaoPage() {
         const mergedCriteria = mergeCriteriaWithRubrics(backendCriteria, evaluationCriteria);
         setCriteria(mergedCriteria);
         setAssignments(projectList.content);
+        setTotalAssignedProjects(
+          Math.max(
+            projectList.content.length,
+            projectList.totals?.total ?? 0,
+            projectList.totalElements ?? 0,
+          ),
+        );
+        const desiredProjectId = requestedProjectIdRef.current;
         setSelectedAssignmentId((current) => {
-          if (current !== null && projectList.content.some((item) => item.assignmentId === current)) {
-            return current;
+          const nextId = resolveInitialAssignmentId(
+            projectList.content,
+            current,
+            desiredProjectId,
+          );
+          if (
+            desiredProjectId !== null &&
+            projectList.content.some((item) => item.project.id === desiredProjectId)
+          ) {
+            lastAppliedProjectIdRef.current = desiredProjectId;
           }
-          return projectList.content[0]?.assignmentId ?? null;
+          return nextId;
         });
       } catch (cause) {
         if (controller.signal.aborted) return;
@@ -141,6 +170,7 @@ export default function AvaliacaoPage() {
             : "Não foi possível carregar os projetos atribuídos.",
         );
         setAssignments([]);
+        setTotalAssignedProjects(0);
         setCriteria([]);
         setSelectedAssignmentId(null);
       } finally {
@@ -153,6 +183,17 @@ export default function AvaliacaoPage() {
     void loadEventData();
     return () => controller.abort();
   }, [selectedEventId, reloadCounter]);
+
+  useEffect(() => {
+    if (requestedProjectId === null || requestedProjectId === lastAppliedProjectIdRef.current) {
+      return;
+    }
+    const matched = assignments.find((item) => item.project.id === requestedProjectId);
+    if (matched) {
+      setSelectedAssignmentId(matched.assignmentId);
+      lastAppliedProjectIdRef.current = requestedProjectId;
+    }
+  }, [assignments, requestedProjectId]);
 
   const selectedAssignment = useMemo(
     () => assignments.find((item) => item.assignmentId === selectedAssignmentId) ?? null,
@@ -420,7 +461,7 @@ export default function AvaliacaoPage() {
               setNotice(null);
             }}
             projects={filteredProjects}
-            totalProjects={assignments.length}
+            totalProjects={Math.max(assignments.length, totalAssignedProjects)}
             submittedCount={submittedCount}
             drafts={drafts}
             selectedAssignmentId={selectedAssignmentId}
@@ -519,5 +560,21 @@ export default function AvaliacaoPage() {
         onConfirm={() => void handleConfirmSubmit()}
       />
     </>
+  );
+}
+
+export default function AvaliacaoPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className={styles.page}>
+          <div className={styles.noSelection} role="status" aria-busy="true">
+            Carregando tela de avaliação…
+          </div>
+        </main>
+      }
+    >
+      <AvaliacaoWorkspace />
+    </Suspense>
   );
 }

@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  collectAllAssignedProjectPages,
   computeScoreAverage,
   createEmptyDraft,
   mapEvaluationDetailToDraft,
   mergeCriteriaWithRubrics,
+  parseProjectIdParam,
+  resolveInitialAssignmentId,
   selectDefaultEvent,
   toSafeExternalUrl,
   validateDraftForSubmission,
@@ -146,4 +149,138 @@ test("toSafeExternalUrl accepts only http/https URLs", () => {
   assert.equal(toSafeExternalUrl("javascript:alert(1)"), null);
   assert.equal(toSafeExternalUrl(""), null);
   assert.equal(toSafeExternalUrl(null), null);
+});
+
+function makeAssignedItem(assignmentId, projectId, status = "PENDING") {
+  return {
+    assignmentId,
+    status,
+    project: {
+      id: projectId,
+      name: `Projeto ${projectId}`,
+      level: "N2",
+    },
+  };
+}
+
+test("collectAllAssignedProjectPages loads all pages when totalPages > 1 and preserves totals", async () => {
+  const requestedPages = [];
+  const pages = [
+    {
+      content: [makeAssignedItem(1, 101, "SUBMITTED"), makeAssignedItem(2, 102, "PENDING")],
+      page: 0,
+      size: 2,
+      totalElements: 5,
+      totalPages: 3,
+      totals: { total: 5, pending: 3, inProgress: 1, submitted: 1 },
+    },
+    {
+      content: [makeAssignedItem(3, 103, "IN_PROGRESS"), makeAssignedItem(4, 104, "PENDING")],
+      page: 1,
+      size: 2,
+      totalElements: 5,
+      totalPages: 3,
+      totals: { total: 5, pending: 3, inProgress: 1, submitted: 1 },
+    },
+    {
+      content: [makeAssignedItem(5, 105, "PENDING")],
+      page: 2,
+      size: 2,
+      totalElements: 5,
+      totalPages: 3,
+      totals: { total: 5, pending: 3, inProgress: 1, submitted: 1 },
+    },
+  ];
+
+  const result = await collectAllAssignedProjectPages(
+    async (page, size) => {
+      requestedPages.push({ page, size });
+      return pages[page];
+    },
+    { pageSize: 2 },
+  );
+
+  assert.deepEqual(requestedPages, [
+    { page: 0, size: 2 },
+    { page: 1, size: 2 },
+    { page: 2, size: 2 },
+  ]);
+  assert.deepEqual(
+    result.content.map((item) => item.assignmentId),
+    [1, 2, 3, 4, 5],
+  );
+  assert.equal(result.totalElements, 5);
+  assert.equal(result.totalPages, 3);
+  assert.equal(result.totals.total, 5);
+  assert.equal(result.truncated, false);
+});
+
+test("collectAllAssignedProjectPages deduplicates overlapping assignments and enforces maxPages guard", async () => {
+  const result = await collectAllAssignedProjectPages(
+    async (page, size) => ({
+      content:
+        page === 0
+          ? [makeAssignedItem(10, 100), makeAssignedItem(11, 101)]
+          : [makeAssignedItem(11, 101, "SUBMITTED"), makeAssignedItem(12, 102)],
+      page,
+      size,
+      totalElements: 10,
+      totalPages: 5,
+      totals: { total: 10, pending: 8, inProgress: 0, submitted: 2 },
+    }),
+    { pageSize: 2, maxPages: 2 },
+  );
+
+  assert.deepEqual(
+    result.content.map((item) => [item.assignmentId, item.status]),
+    [
+      [10, "PENDING"],
+      [11, "SUBMITTED"],
+      [12, "PENDING"],
+    ],
+  );
+  assert.equal(result.truncated, true);
+  assert.equal(result.totalElements, 10);
+});
+
+test("collectAllAssignedProjectPages fetches only page 0 for single-page or empty responses", async () => {
+  let calls = 0;
+  const empty = await collectAllAssignedProjectPages(async () => {
+    calls += 1;
+    return {
+      content: [],
+      page: 0,
+      size: 200,
+      totalElements: 0,
+      totalPages: 0,
+      totals: { total: 0, pending: 0, inProgress: 0, submitted: 0 },
+    };
+  });
+  assert.equal(calls, 1);
+  assert.deepEqual(empty.content, []);
+  assert.equal(empty.truncated, false);
+});
+
+test("parseProjectIdParam and resolveInitialAssignmentId select deep-linked projects from later pages", () => {
+  assert.equal(parseProjectIdParam("250"), 250);
+  assert.equal(parseProjectIdParam(" 42 "), 42);
+  assert.equal(parseProjectIdParam("0"), null);
+  assert.equal(parseProjectIdParam("-1"), null);
+  assert.equal(parseProjectIdParam("abc"), null);
+  assert.equal(parseProjectIdParam(null), null);
+
+  const assignments = [
+    makeAssignedItem(1, 101),
+    makeAssignedItem(2, 102),
+    makeAssignedItem(250, 5250),
+  ];
+
+  // Deep-linked project from later page takes priority
+  assert.equal(resolveInitialAssignmentId(assignments, 1, 5250), 250);
+  // Unknown projectId falls back to current selection if still valid
+  assert.equal(resolveInitialAssignmentId(assignments, 2, 9999), 2);
+  // Missing projectId and invalid current selection falls back to first assignment
+  assert.equal(resolveInitialAssignmentId(assignments, 999, null), 1);
+  // Empty list returns null
+  assert.equal(resolveInitialAssignmentId([], null, 5250), null);
 });
