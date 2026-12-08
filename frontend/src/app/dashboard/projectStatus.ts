@@ -1,20 +1,38 @@
 export type ProjectValidationStatus = "validated" | "pending" | "rejected";
+export type ApiValidationStatus =
+  | ProjectValidationStatus
+  | Uppercase<ProjectValidationStatus>
+  | (string & {});
 
 export interface ProjectValidationStatusInput {
   validated?: boolean | null;
   markedForReview?: boolean | null;
   pdfValid?: boolean | null;
   videoValid?: boolean | null;
-  pdfValidationStatus?: ProjectValidationStatus | null;
-  videoValidationStatus?: ProjectValidationStatus | null;
+  pdfValidationStatus?: ApiValidationStatus | null;
+  videoValidationStatus?: ApiValidationStatus | null;
 }
 
-function resolveStepStatus(
-  explicitStatus: ProjectValidationStatus | null | undefined,
+export function normalizeValidationStatus(
+  value: string | null | undefined,
+): ProjectValidationStatus | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+  const normalized = value.trim().toLowerCase();
+  if (normalized === "validated" || normalized === "pending" || normalized === "rejected") {
+    return normalized;
+  }
+  return null;
+}
+
+export function resolveStepValidationStatus(
+  explicitStatus: string | null | undefined,
   booleanFlag: boolean | null | undefined,
 ): ProjectValidationStatus | null {
-  if (explicitStatus === "validated" || explicitStatus === "pending" || explicitStatus === "rejected") {
-    return explicitStatus;
+  const normalized = normalizeValidationStatus(explicitStatus);
+  if (normalized) {
+    return normalized;
   }
   if (booleanFlag === true) {
     return "validated";
@@ -40,8 +58,8 @@ export function mapProjectValidationStatus(
     return "validated";
   }
 
-  const pdfStatus = resolveStepStatus(dto.pdfValidationStatus, dto.pdfValid);
-  const videoStatus = resolveStepStatus(dto.videoValidationStatus, dto.videoValid);
+  const pdfStatus = resolveStepValidationStatus(dto.pdfValidationStatus, dto.pdfValid);
+  const videoStatus = resolveStepValidationStatus(dto.videoValidationStatus, dto.videoValid);
 
   if (pdfStatus === "rejected" || videoStatus === "rejected") {
     return "rejected";

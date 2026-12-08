@@ -9,7 +9,7 @@ import ProjectTable from "@/components/dashboard/ProjectTable";
 import type { DashboardProjectItem } from "@/components/dashboard/ProjectRow";
 import { apiFetch } from "@/lib/auth";
 import { mockDashboardProjects } from "./mockData";
-import { mapProjectValidationStatus, type ProjectValidationStatus } from "./projectStatus";
+import { mapProjectValidationStatus, type ApiValidationStatus } from "./projectStatus";
 import styles from "@/components/dashboard/DashboardRefined.module.css";
 
 interface BackendProjectResponse {
@@ -23,8 +23,8 @@ interface BackendProjectResponse {
   validated?: boolean;
   pdfValid?: boolean | null;
   videoValid?: boolean | null;
-  pdfValidationStatus?: ProjectValidationStatus | null;
-  videoValidationStatus?: ProjectValidationStatus | null;
+  pdfValidationStatus?: ApiValidationStatus | null;
+  videoValidationStatus?: ApiValidationStatus | null;
 }
 
 export default function DashboardPage() {
