@@ -39,6 +39,15 @@ This option spins up both the PostgreSQL database and the Spring Boot backend in
    ```bash
    docker compose up --build -d
    ```
+   The frontend image defaults to the public API at `https://mnr.poa.ifrs.edu.br`.
+   To use the local backend instead, build with
+   `NEXT_PUBLIC_API_URL=http://localhost:8080 docker compose up --build -d`.
+   The URL is embedded at build time; rebuild the frontend after changing it.
+
+   A imagem do frontend usa por padrão a API pública em `https://mnr.poa.ifrs.edu.br`.
+   Para usar o backend local, execute
+   `NEXT_PUBLIC_API_URL=http://localhost:8080 docker compose up --build -d`.
+   A URL é incorporada durante o build; reconstrua o frontend após alterá-la.
 
 3. **Follow the backend application logs:**
    ```bash
@@ -134,6 +143,7 @@ Database settings are configured in `backend/avaliacao-mnr/src/main/resources/ap
 | `SPRING_DATASOURCE_PASSWORD` | `postgres` | Database password |
 | `SPRING_PROFILES_ACTIVE` | — | Set to `dev` only for local development without authentication |
 | `PORT` | `8080` | HTTP server port |
+| `NEXT_PUBLIC_API_URL` | `https://mnr.poa.ifrs.edu.br` (Docker build) | Browser-facing API origin, embedded in the frontend at build time |
 | `JWT_SECRET` | None (required) | HMAC signing secret; required unless the `local` profile is active, which supplies a development-only fallback. Always set a unique random value of at least 32 bytes outside local development |
 | `JWT_ACCESS_TTL` | `PT15M` | Access token lifetime as an ISO-8601 duration |
 | `JWT_REFRESH_TTL` | `P30D` | Refresh token lifetime as an ISO-8601 duration |
